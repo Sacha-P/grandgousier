@@ -1,34 +1,34 @@
-# Le grand gousier 
+# Le Grandgousier
 
-ce rapport a pour but de mettre en avances les étapes de développmetn du grand gousier.
+Ce rapport a pour but de mettre en avant les étapes de développement de Grandgousier.
 
-ce derniers seras traduis en pdf une fois le projet terminer.
+Ce dernier sera converti en PDF une fois le projet terminé.
 
 ## 1. La structure du projet
 
 ### main.pl
 
-    Sert de point d'entrée au programme, gère une boule principale de dialogue et fait appels aux autres fichier pour gérer les input outputs conversationnels.
+Sert de point d'entrée au programme, gère une boucle principale de dialogue et fait appel aux autres fichiers pour gérer les entrées/sorties conversationnelles.
 
 ### parser.pl
 
-    Sert à établir une série de modification nettoyage des diversers string:
-        * Gestion des majuscules minuscules
-        * Gestion de la ponctuation
-        * ....
+Sert à établir une série de modifications et de nettoyages des diverses chaînes de caractères :
+* Gestion des majuscules et des minuscules
+* Gestion de la ponctuation
+* ...
 
 ### conversation.pl
 
-    Sert a définir une série de regles métier sur les opération.
-    recoit un tableaux des caractéristique et du contexte de la conversation et renvoie une réponse adéquate
+Sert à définir une série de règles métier sur les opérations.
+Reçoit un tableau des caractéristiques et du contexte de la conversation et renvoie une réponse adéquate.
 
-    Capable de :
-        * vérifier une intention 
-        * deviner le contexte
-        * formuler les réponses
+Capable de :
+* Vérifier une intention
+* Deviner le contexte
+* Formuler les réponses
 
-### somelier.pl
+### sommelier.pl
 
-    Sert à deviner quel vin est le plus adapté en fonction des propriéter du tableaux contexte.
+Sert à deviner quel vin est le plus adapté en fonction des propriétés du tableau de contexte.
 
-    seras probablement basé sur une recherche par arbre en profondeur standart vu qu'il n'y as pas de millier de vin hardcodé dans cet exemple 
+Sera probablement basé sur une recherche en profondeur standard, vu qu'il n'y a pas des milliers de vins codés en dur dans cet exemple.

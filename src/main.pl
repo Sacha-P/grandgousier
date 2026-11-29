@@ -1,25 +1,40 @@
 :- use_module(parser).
-:- use_module(conversation).   % requiert ajouter méthodes requises 
+:- use_module(conversation).
 
-/****************************************************/
-% départ du programme le grand Gousier
-main :-
-    write('Bonjour, je suis Grandgousier, GGS pour les intimes,'),nl,
-    write('conseiller en vin. En quoi puis-je vous etre utile ?'),nl,
-    boucle_principale.
+/* --------------------------------------------------------------------- */
+/*                                                                       */
+/*                            TEST DE FIN                                */
+/*                                                                       */
+/* --------------------------------------------------------------------- */
 
-boucle_principale :-
-    write('Vous :'), flush_output,
-    read_line_to_string(user_input, String),
-    analyser_phrase(String, Intention),       
-    ( Intention == stop ->
-        writeln('Merci de m\'avoir consulte.')
-    ;
-        repondre(Intention, Reponse),
-        format('GGS : ~w~n', [Reponse]),
-        boucle_principale    
-    ).
+fin(L) :- member(fin,L).
 
 
-% lance main sans demande explicite dans l'interpreteur
-:- main,nl,nl.
+/* --------------------------------------------------------------------- */
+/*                                                                       */
+/*                         BOUCLE PRINCIPALE                             */
+/*                                                                       */
+/* --------------------------------------------------------------------- */
+
+grandgousier :-
+
+   nl, nl, nl,
+   write('Bonjour, je suis Grandgousier, GGS pour les intimes,'), nl,
+   write('conseiller en vin. En quoi puis-je vous etre utile ?'),
+   nl, nl,
+
+   repeat,
+      write('Vous : '),
+      lire_question(L_Mots),
+      produire_reponse(L_Mots,L_ligne_reponse),
+      ecrire_reponse(L_ligne_reponse),
+   fin(L_Mots), !.
+
+
+/* --------------------------------------------------------------------- */
+/*                                                                       */
+/*             ACTIVATION DU PROGRAMME APRES COMPILATION                 */
+/*                                                                       */
+/* --------------------------------------------------------------------- */
+
+:- grandgousier.
