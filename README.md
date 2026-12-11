@@ -1,21 +1,9 @@
-# Grandgousier — commandes pour tester (Ubuntu / WSL)
+# Grandgousier - Commandes
 
 ## 1. Préparer le dossier
 
-Les fichiers `grandgousier.pl`, `vins.pl` et `dialogue_enonce.txt` doivent
+Les fichiers `grandgousier.pl`, `vins.pl` et `enonce.txt` doivent
 être dans le **même dossier**.
-
-```bash
-mkdir -p ~/grandgousier
-```
-
-```bash
-cp /mnt/c/Users/VOTRE_NOM/Downloads/grandgousier.pl /mnt/c/Users/VOTRE_NOM/Downloads/vins.pl /mnt/c/Users/VOTRE_NOM/Downloads/dialogue_enonce.txt ~/grandgousier/
-```
-
-```bash
-cd ~/grandgousier
-```
 
 ## 2. Lancer le bot (mode interactif)
 
@@ -41,14 +29,14 @@ halt.
 ## 3. Rejouer tout le dialogue de l'énoncé d'un coup
 
 ```bash
-swipl -q grandgousier.pl < dialogue_enonce.txt
+swipl -q grandgousier.pl < enonce.txt
 ```
 
 Les questions ne sont pas réaffichées (elles viennent du fichier) : on voit
 les 10 réponses dans l'ordre. Pour les garder dans un fichier :
 
 ```bash
-swipl -q grandgousier.pl < dialogue_enonce.txt > resultat.txt
+swipl -q grandgousier.pl < enonce.txt > resultat.txt
 ```
 
 ## 4. Après une modification du code
