@@ -1,3 +1,5 @@
+:- use_module(library(lists)).
+
 /* --------------------------------------------------------------------- */
 /*                                                                       */
 /*        PRODUIRE_REPONSE(L_Mots,L_Lignes_reponse) :                    */
@@ -25,10 +27,124 @@
 produire_reponse([fin],[L1]) :-
    L1 = [merci, de, m, '\'', avoir, consulte], !.
 
-produire_reponse(L,[L1,L2, L3]) :-
+produire_reponse(L,Rep) :-
+%   write(L),
+   mclef(M,_), member(M,L),
+   clause(regle_rep(M,_,Pattern,Rep),Body),
+   match_pattern(Pattern,L),
+   call(Body), !.
+
+produire_reponse(_,[L1,L2, L3]) :-
    L1 = [je, ne, sais, pas, '.'],
    L2 = [les, etudiants, vont, m, '\'', aider, '.' ],
    L3 = ['vous le verrez !'].
+
+match_pattern(Pattern,Lmots) :-
+   nom_vins_uniforme(Lmots,L_mots_unif),
+   sublist(Pattern,L_mots_unif).
+
+match_pattern(LPatterns,Lmots) :-
+   nom_vins_uniforme(Lmots,L_mots_unif),
+   match_pattern_dist([100|LPatterns],Lmots_unif).
+
+match_pattern_dist([],_).
+match_pattern_dist([N,Pattern|Lpatterns],Lmots) :-
+   within_dist(N,Pattern,Lmots,Lmots_rem),
+   match_pattern_dist(Lpatterns,Lmots_rem).
+
+within_dist(_,Pattern,Lmots,Lmots_rem) :-
+   prefixrem(Pattern,Lmots,Lmots_rem).
+within_dist(N,Pattern,[_|Lmots],Lmots_rem) :-
+   N > 1, Naux is N-1,
+  within_dist(Naux,Pattern,Lmots,Lmots_rem).
+
+
+sublist(SL,L) :-
+   prefix(SL,L), !.
+sublist(SL,[_|T]) :- sublist(SL,T).
+
+sublistrem(SL,L,Lr) :-
+   prefixrem(SL,L,Lr), !.
+sublistrem(SL,[_|T],Lr) :- sublistrem(SL,T,Lr).
+
+prefixrem([],L,L).
+prefixrem([H|T],[H|L],Lr) :- prefixrem(T,L,Lr).
+
+nom_vins_uniforme(Lmots,L_mots_unif) :-
+   L1 = Lmots,
+   replace_vin([beaumes,de,venise,2015],beaumes_de_venise_2015,L1,L2),
+   replace_vin([les,chaboeufs,2013],les_chaboeufs_2013,L2,L3),
+   L_mots_unif = L3.
+
+replace_vin(L,X,In,Out) :-
+   append(L,Suf,In), !, Out = [X|Suf].
+replace_vin(_,_,[],[]) :- !.
+replace_vin(L,X,[H|In],[H|Out]) :-
+   replace_vin(L,X,In,Out).
+
+% ----------------------------------------------------------------%
+
+nom(beaumes_de_venise_2015,'Beaumes-de-Venise 2015').
+nom(les_chaboeufs_2013,'Nuits-Saint-Georges 1er Cru 2013, Les Chaboeufs').
+
+prix(beaumes_de_venise_2015, 12.34).
+prix(les_chaboeufs_2013, 42.35).
+
+bouche(beaumes_de_venise_2015,
+  [ [ 'les aromes de fraise, de violette cotoient les nuances' ],
+    [ 'de baies de genevrier, de sureau et une delicate touche' ],
+    [ 'de fleur d\'oranger. Cette intensite se poursuit en' ],
+    [ 'bouche avec des saveurs juteuses, racees et tres elegantes', '.' ]
+  ]).
+nez(beaumes_de_venise_2015,
+    [ [ nez, intensement, parfume, '.' ]
+]).
+description(beaumes_de_venise_2015,
+    [ [ 'vignoble situe au sud-est des Dentelles de Montmirail', '.' ],
+      [ 'grand vin', '.' ]
+]).
+
+mclef(bouche,10).
+mclef(nez,10).
+mclef(prix,10).
+mclef(vin,5).
+mclef(vins,5).
+
+
+% ----------------------------------------------------------------%
+
+regle_rep(bouche,1,
+  [ que, donne, le, Vin, en, bouche ],
+  Rep ) :-
+
+     bouche(Vin,Rep).
+
+% ----------------------------------------------------------------%
+
+regle_rep(vins,2,
+  [ auriezvous, des, vins, entre, X, et, Y, eur ],
+  Rep) :-
+
+     lvins_prix_min_max(X,Y,Lvins),
+     rep_lvins_min_max(Lvins,Rep).
+
+rep_lvins_min_max([], [[ non, '.' ]]).
+rep_lvins_min_max([H|T], [ [ oui, '.', je, dispose, de ] | L]) :-
+   rep_litems_vin_min_max([H|T],L).
+
+rep_litems_vin_min_max([],[]) :- !.
+rep_litems_vin_min_max([(V,P)|L], [Irep|Ll]) :-
+   nom(V,Appellation),
+   Irep = [ '- ', Appellation, '(', P, ' EUR )' ],
+   rep_litems_vin_min_max(L,Ll).
+
+prix_vin_min_max(Vin,P,Min,Max) :-
+   prix(Vin,P),
+   Min =< P, P =< Max.
+
+lvins_prix_min_max(Min,Max,Lvins) :-
+   findall( (Vin,P) , prix_vin_min_max(Vin,P,Min,Max), Lvins ).
+
 
 
 
@@ -312,12 +428,3 @@ grandgousier :-
 /* --------------------------------------------------------------------- */
 
 :- grandgousier.
-
-
-
-
-
-
-
-
-

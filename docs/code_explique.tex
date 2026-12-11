@@ -1,0 +1,4304 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Langue et encodage ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\frenchsetup{og=«, fg=»}
+\usepackage{lmodern}
+
+% ---------- Mise en page ----------
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{parskip}
+\usepackage{enumitem}
+\setlist{itemsep=2pt, topsep=4pt}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\tolerance=2000
+\emergencystretch=5em
+
+% ---------- Code ----------
+\usepackage{listings}
+\definecolor{fond}{gray}{0.95}
+\definecolor{fondreq}{rgb}{0.93,0.96,1.0}
+\definecolor{gris}{gray}{0.45}
+\lstset{
+  basicstyle=\ttfamily\small,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  upquote=true,
+  breaklines=true,
+  breakatwhitespace=false,
+  tabsize=4,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ê}{{\^e}}1 {ô}{{\^o}}1 {ç}{{\c{c}}}1 {î}{{\^i}}1 {ù}{{\`u}}1 {É}{{\'E}}1 {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1
+}
+% extrait d'un fichier, avec ses vrais numéros de ligne
+\lstdefinestyle{fichier}{
+  backgroundcolor=\color{fond},
+  numbers=left, numberstyle=\tiny\color{gris}, numbersep=6pt,
+  xleftmargin=2.2em, framexleftmargin=2em,
+  frame=single, rulecolor=\color{fond},
+  aboveskip=2pt, belowskip=8pt
+}
+% requête tapée dans SWI-Prolog, trace, affichage
+\lstdefinestyle{requete}{
+  backgroundcolor=\color{fondreq},
+  frame=single, rulecolor=\color{fondreq},
+  xleftmargin=0.6em, xrightmargin=0.6em,
+  aboveskip=6pt, belowskip=8pt
+}
+\newcommand{\extrait}[1]{\par\medskip\noindent{\small\itshape\color{gris}#1}\par\nopagebreak}
+
+% ---------- Petits titres ----------
+\newcommand{\pas}[1]{\par\medskip\noindent\textbf{#1}\hspace{0.35em}\nopagebreak}
+\newcommand{\cle}[1]{\texttt{#1}}
+
+\title{Grandgousier\\[4pt] \Large Le code expliqué ligne par ligne}
+\author{Projet IHDC-M036 --- Intelligence artificielle et programmation symbolique}
+\date{Année académique 2026-2027}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\begin{minipage}{0.86\textwidth}
+\small
+Ce document accompagne les fichiers \texttt{grandgousier.pl} et \texttt{vins.pl}.
+Il explique chaque partie du code, dans l'ordre des fichiers, avec des exemples
+que l'on peut retaper dans SWI-Prolog. Il détaille aussi les corrections
+apportées au squelette fourni par le professeur (chapitre~\ref{ch:corrections})
+et déroule le dialogue de l'énoncé question par question
+(chapitre~\ref{ch:dialogue}).
+\end{minipage}
+\end{center}
+
+\tableofcontents
+\newpage
+
+
+\section{Comment lire ce document}
+
+\subsection{Les conventions}
+
+Les extraits de code sur fond gris sont recopiés tels quels depuis les
+fichiers. Les numéros dans la marge sont les \textbf{vrais numéros de ligne}
+du fichier : on peut donc ouvrir le fichier à côté et suivre.
+
+\extrait{Exemple d'extrait (grandgousier.pl)}
+\begin{lstlisting}[style=fichier,firstnumber=19]
+produire_reponse([fin],[L1]) :-
+   L1 = [merci, de, m, '\'', avoir, consulte, '.'], !.
+\end{lstlisting}
+
+Les encadrés sur fond bleu sont des essais à faire soi-même dans SWI-Prolog,
+à l'invite \lstinline|?-|, avec la réponse obtenue :
+
+\begin{lstlisting}[style=requete]
+?- texte_prix(7.99,T).
+T = '7,99'.
+\end{lstlisting}
+
+Pour arriver à l'invite \lstinline|?-|, on lance \lstinline|swipl grandgousier.pl|, puis on tape
+\lstinline|Fin.| pour quitter le dialogue. Tous les prédicats du programme sont alors
+disponibles.
+
+\subsection{Les deux fichiers}
+
+\begin{center}
+\begin{tabular}{@{}lp{10.5cm}@{}}
+\toprule
+Fichier & Contenu \\
+\midrule
+\texttt{vins.pl} & La \textbf{base de connaissances} : les régions, les
+appellations, les vins et les plats. Ce ne sont que des faits. Il n'y a aucun
+raisonnement dans ce fichier. \\[4pt]
+\texttt{grandgousier.pl} & Le \textbf{programme} : il lit la question,
+cherche la réponse dans la base et l'écrit. Il charge \texttt{vins.pl} au
+démarrage. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Cette séparation a un intérêt pratique : pour ajouter un vin, on ne touche
+qu'à \texttt{vins.pl}. Le programme le reconnaît tout seul.
+
+\subsection{Le plan de grandgousier.pl}
+
+\begin{center}
+\begin{tabular}{@{}rlp{7.3cm}@{}}
+\toprule
+Lignes & Partie & Rôle \\
+\midrule
+1--4 & Chargement & bibliothèque et base de connaissances \\
+17--36 & \lstinline|produire_reponse/2| & le chef d'orchestre \\
+48--66 & \lstinline|simplifier/2| & ramène les synonymes à un seul mot \\
+83--105 & \lstinline|uniformiser/2| & remplace les noms par des termes \\
+115--124 & \lstinline|mots_clefs/2| & trouve et trie les mots-clefs \\
+138--142 & \lstinline|correspond/2| & compare un pattern à la question \\
+153--165 & \lstinline|mclef/2| & la table des mots-clefs \\
+175--221 & Outils de présentation & mise en forme des prix et des vins \\
+234--307 & Choix et mémoire & sélection des vins, « d'autres vins » \\
+322--567 & \lstinline|regle_rep/4| & les 28 règles \\
+581--793 & Lecture & transforme la ligne tapée en liste de mots \\
+803--859 & Écriture & affiche la réponse \\
+869--902 & Fin, boucle, démarrage & le dialogue lui-même \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Les parties « Lecture », « Écriture » et « boucle » viennent du squelette du
+professeur. Elles ont été corrigées à neuf endroits, repérés dans le code par
+un commentaire \lstinline|% CORRECTION n|. Tout le reste a été écrit pour le projet.
+
+\subsection{Le trajet d'une question}\label{sec:trajet}
+
+Voici ce qui se passe, étape par étape, quand l'utilisateur tape
+« Que donne le Nuits-Saint-Georges en bouche ? ». Chaque étape est expliquée
+en détail dans la suite du document.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}llp{8.6cm}@{}}
+\toprule
+ & Étape & Résultat \\
+\midrule
+1 & \lstinline|lire_question| & \lstinline|[que,donne,le,nuits,saint,georges,en,bouche]| \\
+2 & \lstinline|simplifier| & la même liste (aucun synonyme ici) \\
+3 & \lstinline|uniformiser| & \lstinline|[que,donne,le,vin(nuits_saint_georges_2013),en,bouche]| \\
+4 & \lstinline|mots_clefs| & \lstinline|[bouche,vin]| \\
+5 & recherche d'une règle & la règle \lstinline|bouche| n\textsuperscript{o}~1, de pattern \lstinline|[vin(Vin),bouche]| \\
+6 & \lstinline|correspond| & le pattern correspond, avec \lstinline|Vin = nuits_saint_georges_2013| \\
+7 & condition de la règle & \lstinline|rep_bouche| va chercher le texte dans \texttt{vins.pl} \\
+8 & \lstinline|ecrire_reponse| & « En bouche, la texture est d'une belle épaisseur\dots{} » \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Les étapes 2 à 7 forment le prédicat \lstinline|produire_reponse/2|, que l'énoncé
+demande d'écrire.
+
+\subsection{La forme d'une réponse}\label{sec:forme}
+
+Une réponse est une \textbf{liste de lignes}. Chaque ligne est elle-même une
+\textbf{liste de mots}. C'est le format imposé par le prédicat
+\lstinline|ecrire_reponse/1| du professeur.
+
+\begin{lstlisting}[style=requete]
+[ [oui, '.', je, dispose, aussi, de],
+  ['-', 'Hermitage rouge 2007', ','],
+  ['  un grand vin (33,98 EUR la bouteille)'] ]
+\end{lstlisting}
+
+donne à l'écran :
+
+\begin{lstlisting}[style=requete]
+GGS : Oui. Je dispose aussi de
+  - Hermitage rouge 2007,
+    un grand vin (33,98 EUR la bouteille)
+\end{lstlisting}
+
+Un « mot » peut être :
+\begin{itemize}
+\item un mot simple en minuscules, comme \lstinline|oui| : \lstinline|ecrire_reponse| ajoute les
+  espaces et met la majuscule en début de phrase ;
+\item un signe de ponctuation entre apostrophes, comme \lstinline|'.'| ou \lstinline|','| ;
+\item un texte entier entre apostrophes, comme \lstinline|'Hermitage rouge 2007'| : il
+  est écrit tel quel. C'est pratique pour les noms propres et pour les textes
+  du catalogue.
+\end{itemize}
+
+\subsection{Les prédicats prédéfinis utilisés}\label{sec:predefinis}
+
+Le programme utilise quelques prédicats fournis par SWI-Prolog. Les voici
+réunis, avec un exemple pour chacun. On y reviendra à chaque utilisation.
+
+\begin{longtable}{@{}p{3.9cm}p{11.2cm}@{}}
+\toprule
+Prédicat & Ce qu'il fait \\
+\midrule
+\endhead
+\lstinline|member(X,L)| & \lstinline|X| est un élément de la liste \lstinline|L|. Avec \lstinline|X| inconnu, donne
+  les éléments un par un. \\
+\lstinline|append(A,B,L)| & \lstinline|L| est la liste \lstinline|A| suivie de \lstinline|B|.
+  \lstinline|append([a,b],R,[a,b,c])| donne \lstinline|R = [c]| : c'est une façon de dire
+  « \lstinline|L| commence par \lstinline|[a,b]| ». \\
+\lstinline|length(L,N)| & \lstinline|N| est le nombre d'éléments de \lstinline|L|. \\
+\lstinline|max_list(L,M)| & \lstinline|M| est le plus grand nombre de \lstinline|L|. \\
+\lstinline|findall(X,But,L)| & \lstinline|L| est la liste de tous les \lstinline|X| pour lesquels \lstinline|But|
+  réussit. \lstinline|findall(P,prix(_,P),L)| donne la liste de tous les prix. Si
+  \lstinline|But| ne réussit jamais, \lstinline|L = []|. \\
+\lstinline|sort(0,@>,L,T)| & trie \lstinline|L| du plus grand au plus petit et retire les
+  doublons. \\
+\lstinline|keysort(L,T)| & trie une liste de paires \lstinline|Clef-Valeur| par clef croissante. \\
+\lstinline|clause(Tete,Corps)| & retrouve une règle du programme sans l'exécuter :
+  \lstinline|Tete| est sa tête, \lstinline|Corps| est sa condition (\lstinline|true| pour un fait). \\
+\lstinline|call(But)| & exécute \lstinline|But|. \\
+\lstinline|atom(X)|, \lstinline|number(X)|, \lstinline|compound(X)| & tests de type : \lstinline|atom(bouche)| est
+  vrai, \lstinline|number(20)| est vrai, \lstinline|compound(vin(x))| est vrai. \\
+\lstinline|functor(T,Nom,N)| & \lstinline|Nom| et \lstinline|N| sont le nom et le nombre d'arguments du
+  terme \lstinline|T|. \lstinline|functor(region(bourgogne),F,N)| donne \lstinline|F = region, N = 1|. \\
+\lstinline|format(atom(A),F,Args)| & fabrique l'atome \lstinline|A| à partir d'un modèle :
+  \lstinline|~w| est remplacé par un argument, \lstinline|~2f| par un nombre à deux décimales. \\
+\lstinline|atomic_list_concat(L,S,A)| & colle les éléments de \lstinline|L| avec le séparateur
+  \lstinline|S|. Utilisé à l'envers, il découpe \lstinline|A| selon \lstinline|S|. \\
+\lstinline|sub_atom(A,0,_,_,S)| & vrai si l'atome \lstinline|A| commence par \lstinline|S|. \\
+\lstinline|assertz(F)| & ajoute le fait \lstinline|F| dans la base pendant l'exécution. \\
+\lstinline|retractall(F)| & retire tous les faits qui ressemblent à \lstinline|F|. \\
+\lstinline|name(X,Codes)| & relie un atome ou un nombre à la liste des codes de ses
+  caractères : \lstinline|name(vin,L)| donne \lstinline|L = [118,105,110]|. \\
+\lstinline|get0(C)| & lit un caractère au clavier et donne son code (\lstinline|-1| en fin de
+  fichier). \\
+\lstinline|repeat| & réussit toujours, autant de fois qu'on y revient : sert à faire
+  une boucle. \\
+\lstinline|!| (coupure) & interdit de revenir en arrière sur les choix déjà faits dans
+  la clause, et d'essayer les clauses suivantes. \\
+\bottomrule
+\end{longtable}
+
+
+\newpage
+\section{La base de connaissances : vins.pl}
+
+Ce fichier ne contient que des \textbf{faits}. Un fait est une affirmation
+toujours vraie, par exemple « le prix de l'Hermitage est 33,98 ». Le
+programme interroge ces faits pour construire ses réponses.
+
+\subsection{L'en-tête}
+
+\extrait{vins.pl, lignes 14 à 21}
+\begin{lstlisting}[style=fichier,firstnumber=14]
+% Les faits sont regroupes par vin et non par predicat.
+
+:- discontiguous nom/2, region/2, appellation/2, couleur/2, prix/2,
+                 resume/2, alias/2, description/2, nez/2, bouche/2.
+:- discontiguous nom_region/2, alias_region/2.
+:- discontiguous nom_appellation/2, alias_appellation/2,
+                 region_appellation/2, description_appellation/2.
+:- discontiguous nom_plat/2, alias_plat/2, accord/2.
+\end{lstlisting}
+
+
+Normalement, Prolog s'attend à trouver toutes les clauses d'un même prédicat
+l'une à la suite de l'autre : tous les \lstinline|nom/2|, puis tous les \lstinline|prix/2|, etc.
+Ici, on a préféré regrouper les faits \textbf{par vin} : le nom, le prix et
+la description d'un vin sont ensemble. Les clauses de \lstinline|nom/2| sont donc
+éparpillées dans le fichier.
+
+La directive \lstinline|:- discontiguous| prévient Prolog que c'est voulu. Sans elle,
+SWI-Prolog affiche un avertissement pour chaque prédicat concerné. L'écriture
+\lstinline|nom/2| désigne « le prédicat \lstinline|nom| à 2 arguments ».
+
+\subsection{Les régions}
+
+\extrait{vins.pl, lignes 34 à 43}
+\begin{lstlisting}[style=fichier,firstnumber=34]
+nom_region(bourgogne, 'Bourgogne').
+alias_region(bourgogne, [bourgogne]).
+
+nom_region(bordeaux, 'Bordeaux').
+alias_region(bordeaux, [bordeaux]).
+
+nom_region(rhone, 'Vallee du Rhone').
+alias_region(rhone, [vallee, du, rhone]).
+alias_region(rhone, [cotes, du, rhone]).
+alias_region(rhone, [rhone]).
+\end{lstlisting}
+
+
+Chaque région a un \textbf{identifiant} (\lstinline|bourgogne|, \lstinline|bordeaux|, \lstinline|rhone|) :
+c'est le nom interne, en minuscules, utilisé partout dans le programme. Deux
+prédicats donnent le reste.
+
+\begin{itemize}
+\item \lstinline|nom_region(Region,Nom)| : le nom à afficher. Il est entre apostrophes
+  parce qu'il contient une majuscule ou des espaces. Sans apostrophes, Prolog
+  prendrait \lstinline|Bourgogne| pour une variable.
+\item \lstinline|alias_region(Region,Mots)| : la façon dont l'utilisateur peut désigner
+  la région dans une question. C'est une \textbf{liste de mots}, parce que la
+  question elle-même arrive sous forme de liste de mots.
+\end{itemize}
+
+Une région peut avoir plusieurs alias. La vallée du Rhône en a trois : on la
+reconnaît si la question contient « vallée du Rhône », « Côtes du Rhône » ou
+simplement « Rhône ». Les alias s'écrivent comme les mots sortent de la
+lecture : en minuscules, sans accent et sans tiret.
+
+\begin{lstlisting}[style=requete]
+?- alias_region(R,[rhone]).
+R = rhone.
+
+?- nom_region(rhone,N).
+N = 'Vallee du Rhone'.
+\end{lstlisting}
+
+\subsection{Les appellations}
+
+\extrait{vins.pl, lignes 58 à 67}
+\begin{lstlisting}[style=fichier,firstnumber=58]
+nom_appellation(haut_medoc, 'Haut-Medoc').
+alias_appellation(haut_medoc, [haut, medoc]).
+region_appellation(haut_medoc, bordeaux).
+description_appellation(haut_medoc,
+  [ [ 'L\'appellation Haut-Medoc recouvre les vins produits sur la' ],
+    [ 'moitie sud du vignoble du Medoc, une des subdivisions du' ],
+    [ 'vignoble de Bordeaux. Il s\'agit d\'une appellation regionale,' ],
+    [ 'avec six appellations communales enclavees dans son aire' ],
+    [ 'd\'appellation : Saint-Estephe, Pauillac, Saint-Julien,' ],
+    [ 'Moulis-en-Medoc, Listrac-Medoc et Margaux.' ] ]).
+\end{lstlisting}
+
+
+\begin{itemize}
+\item \lstinline|nom_appellation| et \lstinline|alias_appellation| jouent le même rôle que pour
+  les régions. « Haut-Médoc » est lu \lstinline|[haut,medoc]|, d'où l'alias.
+\item \lstinline|region_appellation(App,Region)| rattache l'appellation à sa région.
+  Ce fait n'est pas encore utilisé par les règles : il est prévu pour une
+  extension (par exemple « quelles appellations avez-vous en Bordeaux ? »).
+\item \lstinline|description_appellation(App,Lignes)| est le texte affiché quand on
+  demande « Que recouvre l'appellation Haut-Médoc ? ». Il est facultatif.
+  L'appellation \lstinline|bourgogne_pinot_noir| n'en a pas : le bot répond alors qu'il
+  n'a pas de description.
+\end{itemize}
+
+\pas{La forme d'un texte.} Le texte est déjà une réponse prête à écrire :
+une liste de lignes, où chaque ligne est une liste (voir
+section~\ref{sec:forme}). Ici, chaque ligne ne contient qu'un seul élément :
+toute la ligne entre apostrophes. À l'intérieur d'un texte, une apostrophe
+s'écrit \lstinline|\'|, comme dans \lstinline|'Il s\'agit d\'une appellation regionale,'|.
+
+Le fichier contient 12 appellations, construites sur ce modèle.
+
+\subsection{Les vins}
+
+Voici le bloc complet d'un vin. Les dix autres ont exactement la même forme.
+
+\extrait{vins.pl, lignes 293 à 317}
+\begin{lstlisting}[style=fichier,firstnumber=293]
+nom(fleur_de_pomys_2012, 'La Fleur de Pomys 2012 - Saint-Estephe').
+region(fleur_de_pomys_2012, bordeaux).
+appellation(fleur_de_pomys_2012, saint_estephe).
+couleur(fleur_de_pomys_2012, rouge).
+prix(fleur_de_pomys_2012, 21.36).
+resume(fleur_de_pomys_2012, 'un vin dense et race').
+alias(fleur_de_pomys_2012, [la, fleur, de, pomys]).
+alias(fleur_de_pomys_2012, [fleur, de, pomys]).
+alias(fleur_de_pomys_2012, [pomys]).
+description(fleur_de_pomys_2012,
+  [ [ 'Propriete du Nord du Haut-Medoc reposant sur un terroir' ],
+    [ 'argilo-graveleux a l\'origine de vins plus charpentes. La robe' ],
+    [ 'est profonde. Le nez empyreumatique annonce un vin complexe et' ],
+    [ 'concentre. Les aromes de myrtille et de cassis se melent a des' ],
+    [ 'notes florales et a un boise bien integre. En bouche les saveurs' ],
+    [ 'sont riches et concentrees, avec beaucoup de densite. La finale' ],
+    [ 'laisse le souvenir d\'un Saint-Estephe a la fois complet, dense' ],
+    [ 'et race.' ] ]).
+nez(fleur_de_pomys_2012,
+  [ [ 'Le nez empyreumatique annonce un vin complexe et concentre. Les' ],
+    [ 'aromes de myrtille et de cassis se melent a des notes florales' ],
+    [ 'et a un boise bien integre.' ] ]).
+bouche(fleur_de_pomys_2012,
+  [ [ 'En bouche les saveurs sont riches et concentrees, avec beaucoup' ],
+    [ 'de densite.' ] ]).
+\end{lstlisting}
+
+
+L'identifiant du vin est \lstinline|fleur_de_pomys_2012|. Il revient en premier
+argument de chaque fait : c'est lui qui relie les faits entre eux.
+
+\begin{center}
+\begin{tabular}{@{}lp{11.3cm}@{}}
+\toprule
+Fait & Rôle \\
+\midrule
+\lstinline|nom| & le nom affiché dans les réponses \\
+\lstinline|region| & la région du vin (un identifiant de région) \\
+\lstinline|appellation| & son appellation (un identifiant d'appellation) \\
+\lstinline|couleur| & \lstinline|rouge| ou \lstinline|blanc|. Pas encore utilisé par les règles : prévu pour
+  une extension. \\
+\lstinline|prix| & le prix de la bouteille, TVA comprise. C'est un nombre, avec un
+  point : \lstinline|21.36|. \\
+\lstinline|resume| & l'appréciation courte affichée dans les listes de vins \\
+\lstinline|alias| & une façon de désigner le vin dans une question \\
+\lstinline|description| & le texte complet du catalogue, pour « en dire plus » \\
+\lstinline|nez| & la partie du texte qui parle du nez (facultatif) \\
+\lstinline|bouche| & la partie du texte qui parle de la bouche (facultatif) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\pas{Les alias.} Ce vin en a trois : \lstinline|[la,fleur,de,pomys]|,
+\lstinline|[fleur,de,pomys]| et \lstinline|[pomys]|. L'utilisateur peut donc écrire « La Fleur de
+Pomys », « du Fleur de Pomys » ou « le Pomys ». Quand plusieurs alias
+conviennent, le programme prend le plus long (section~\ref{sec:uniformiser}).
+
+\pas{Les faits facultatifs.} Tous les vins n'ont pas de \lstinline|nez| ou de \lstinline|bouche|,
+parce que le catalogue n'en parle pas toujours. Le Saint-Joseph n'a ni l'un
+ni l'autre, le Polyanthas n'a pas de \lstinline|nez|. Le programme le prévoit : il
+répond « mon catalogue ne décrit pas le nez du Saint-Joseph 2014 » au lieu
+d'échouer.
+
+\begin{lstlisting}[style=requete]
+?- prix(fleur_de_pomys_2012,P).
+P = 21.36.
+
+?- region(Id,bordeaux).
+Id = fleur_de_pomys_2012 ;
+Id = menota_2014 ;
+Id = polyanthas_2010.
+
+?- nez(saint_joseph_2014,T).
+false.
+\end{lstlisting}
+
+La deuxième requête montre qu'un même fait se lit dans les deux sens : on
+peut demander la région d'un vin, ou les vins d'une région. Le programme s'en
+sert pour répondre à « Quels vins de Bordeaux\dots{} ».
+
+\subsection{Les plats}
+
+\extrait{vins.pl, lignes 440 à 447}
+\begin{lstlisting}[style=fichier,firstnumber=440]
+nom_plat(canard, 'canard').
+alias_plat(canard, [canard]).
+accord(canard,
+  [ [ 'Idealement, un vin rouge puissant, epice et fume, reposant sur' ],
+    [ 'une fin de bouche autoritaire tannique. Par exemple,' ],
+    [ '- Haut Medoc, Graves, St Emilion, Pomerol (Bordeaux)' ],
+    [ '- Marsannay, Fixin, Nuits St Georges, Gevrey Chambertin (Bourgogne)' ],
+    [ '- Cote Rotie, St Joseph, Hermitage (Rhone Nord)' ] ]).
+\end{lstlisting}
+
+
+\begin{itemize}
+\item \lstinline|alias_plat| permet de reconnaître le mot « canard » dans la question.
+\item \lstinline|accord(Plat,Lignes)| est le conseil affiché. Le texte vient de
+  l'énoncé du projet.
+\item \lstinline|nom_plat| donne le nom affichable du plat. Il n'est pas encore utilisé
+  par les règles.
+\end{itemize}
+
+\subsection{Ajouter un vin}\label{sec:ajoutvin}
+
+Il suffit de copier un bloc et de l'adapter. Voici un vin \textbf{inventé
+pour l'exemple} (il ne vient pas du catalogue) :
+
+\begin{lstlisting}[style=requete]
+nom(exemple_2020, 'Domaine Exemple 2020').
+region(exemple_2020, bourgogne).
+appellation(exemple_2020, hautes_cotes_de_nuits).
+couleur(exemple_2020, rouge).
+prix(exemple_2020, 18.50).
+resume(exemple_2020, 'un vin souple et fruite').
+alias(exemple_2020, [domaine, exemple]).
+alias(exemple_2020, [exemple]).
+description(exemple_2020,
+  [ [ 'Premiere ligne du texte.' ],
+    [ 'Deuxieme ligne du texte.' ] ]).
+\end{lstlisting}
+
+Quatre points à respecter :
+\begin{enumerate}
+\item le même identifiant dans tous les faits du bloc ;
+\item une région et une appellation qui existent déjà dans le fichier (sinon,
+  les ajouter de la même façon) ;
+\item des alias en minuscules, sans accent, sans tiret, et avec « saint »
+  plutôt que « st » (le programme transforme lui-même « st » en « saint »
+  dans les questions) ;
+\item \lstinline|nom|, \lstinline|region|, \lstinline|appellation|, \lstinline|prix| et \lstinline|resume| sont obligatoires :
+  les listes de vins en ont besoin. \lstinline|description|, \lstinline|nez| et \lstinline|bouche| sont
+  facultatifs.
+\end{enumerate}
+
+Aucune modification de \texttt{grandgousier.pl} n'est nécessaire.
+
+
+\newpage
+\section{Le moteur : de la question à la réponse}
+
+\subsection{Le chargement}
+
+\extrait{grandgousier.pl, lignes 1 à 4}
+\begin{lstlisting}[style=fichier,firstnumber=1]
+:- use_module(library(lists)).
+
+% La base de connaissances (regions, appellations, vins, plats)
+:- consult(vins).
+\end{lstlisting}
+
+
+\begin{itemize}
+\item \lstinline|:- use_module(library(lists)).| charge la bibliothèque des listes
+  (\lstinline|member|, \lstinline|append|, \lstinline|max_list|\dots). Cette ligne vient du squelette.
+\item \lstinline|:- consult(vins).| charge le fichier \texttt{vins.pl}. Le nom est
+  cherché dans le dossier de \texttt{grandgousier.pl} : les deux fichiers
+  doivent donc être dans le même dossier.
+\end{itemize}
+
+Une ligne qui commence par \lstinline|:-| est une \emph{directive} : un ordre exécuté
+au moment où Prolog lit le fichier.
+
+\subsection{produire\_reponse/2}\label{sec:produire}
+
+C'est le prédicat que l'énoncé demande d'écrire. Il reçoit la liste des mots
+de la question et rend la liste des lignes de la réponse.
+
+\extrait{grandgousier.pl, lignes 17 à 36}
+\begin{lstlisting}[style=fichier,firstnumber=17]
+:- dynamic regle_rep/4.
+:- discontiguous regle_rep/4.
+
+produire_reponse([fin],[L1]) :-
+   L1 = [merci, de, m, '\'', avoir, consulte, '.'], !.
+
+produire_reponse(L,Rep) :-
+   simplifier(L,Ls),
+   uniformiser(Ls,Lu),
+   mots_clefs(Lu,Clefs),
+   member(M,Clefs),
+   clause(regle_rep(M,_,Pattern,Rep),Condition),
+   correspond(Pattern,Lu),
+   call(Condition), !.
+
+produire_reponse(_,[L1,L2,L3,L4]) :-
+   L1 = [je, ne, suis, pas, sur, d, '\'', avoir, bien, compris, '.'],
+   L2 = ['Vous pouvez me demander les vins d\'une region ou d\'une'],
+   L3 = ['appellation, des vins entre deux prix, la description, le nez'],
+   L4 = ['ou la bouche d\'un vin, ou un conseil pour accompagner un plat.'].
+\end{lstlisting}
+
+
+\pas{Lignes 17 et 18 : les deux déclarations.}
+\begin{itemize}
+\item \lstinline|dynamic| : plus bas, le programme consulte les règles \lstinline|regle_rep| avec
+  \lstinline|clause/2|. La norme Prolog ne le permet que pour les prédicats déclarés
+  dynamiques. SWI-Prolog est plus tolérant, mais la déclaration rend le
+  programme correct dans tous les cas.
+\item \lstinline|discontiguous| : les règles \lstinline|regle_rep| sont séparées dans le fichier
+  par leurs prédicats auxiliaires (\lstinline|rep_bouche|, \lstinline|rep_nez|\dots). On prévient
+  Prolog, comme dans \texttt{vins.pl}.
+\end{itemize}
+
+\pas{Première clause : la fin du dialogue.} Si la question est exactement
+\lstinline|[fin]|, la réponse est une seule ligne, « Merci de m'avoir consulté. ».
+Les mots \lstinline|m|, \lstinline|'\''| et \lstinline|avoir| donnent « m'avoir » à l'écran. La coupure
+\lstinline|!| empêche d'essayer les clauses suivantes.
+
+\pas{Deuxième clause : le cas général.} Elle applique la stratégie de
+l'énoncé, ligne par ligne :
+
+\begin{itemize}[itemsep=4pt]
+\item \lstinline|simplifier(L,Ls)|\\ ramène les synonymes à un seul mot.
+\item \lstinline|uniformiser(Ls,Lu)|\\ remplace les noms de vins, de régions\dots{} par des termes.
+\item \lstinline|mots_clefs(Lu,Clefs)|\\ donne les mots-clefs de la question, triés par importance.
+\item \lstinline|member(M,Clefs)|\\ prend un mot-clef \lstinline|M|, en commençant par le plus important.
+\item \lstinline|clause(regle_rep(M,_,Pattern,Rep),Condition)|\\ prend une règle de ce
+  mot-clef, \emph{sans l'exécuter}. Le \lstinline|_| est le numéro de la règle, dont on
+  n'a pas besoin.
+\item \lstinline|correspond(Pattern,Lu)|\\ vérifie que le pattern de la règle correspond à la question.
+\item \lstinline|call(Condition)|\\ exécute la condition de la règle, qui construit \lstinline|Rep|.
+\item \lstinline|!|\\ une réponse est trouvée : on s'arrête là.
+\end{itemize}
+
+\pas{Le retour en arrière fait tout le travail de recherche.} Si
+\lstinline|correspond| échoue, Prolog revient à \lstinline|clause|, qui propose la règle suivante
+du même mot-clef. S'il n'y a plus de règle, Prolog revient à \lstinline|member|, qui
+propose le mot-clef suivant. On obtient exactement le parcours demandé par
+l'énoncé : les mots-clefs du plus important au moins important et, pour
+chacun, ses règles dans l'ordre du fichier.
+
+\pas{Pourquoi clause/2 et call/1 ?} On pourrait croire qu'il suffit d'écrire
+\lstinline|regle_rep(M,_,Pattern,Rep)|. Mais appeler une règle exécute sa condition
+tout de suite, \emph{avant} que le pattern ait été comparé à la question.
+À ce moment, les variables du pattern sont encore inconnues. Essai :
+
+\begin{lstlisting}[style=requete]
+?- regle_rep(bouche,1,Pattern,Rep).
+Pattern = [vin(coteaux_bourguignons_2014), bouche],
+Rep = [['Cette intensite de fruit se prolonge en bouche avec des saveurs'],
+       ['juteuses.']].
+\end{lstlisting}
+
+La condition \lstinline|rep_bouche(Vin,Rep)| a été exécutée avec \lstinline|Vin| inconnu : Prolog
+a pris le premier vin du fichier. Le bot répondrait donc toujours avec le
+Coteaux Bourguignons, quel que soit le vin demandé.
+
+\lstinline|clause/2| évite ce problème : il donne la règle « en pièces détachées »,
+sans rien exécuter.
+
+\begin{lstlisting}[style=requete]
+?- clause(regle_rep(bouche,1,Pattern,Rep),Condition).
+Pattern = [vin(_A), bouche],
+Condition = rep_bouche(_A, Rep).
+\end{lstlisting}
+
+On voit que la variable \lstinline|_A| est \textbf{la même} dans le pattern et dans la
+condition. Quand \lstinline|correspond| remplit le pattern avec le vin de la question,
+la condition reçoit ce vin du même coup. Il ne reste qu'à l'exécuter avec
+\lstinline|call|. C'est la technique utilisée dans le squelette du professeur.
+
+\pas{Troisième clause : la réponse par défaut.} Si aucun mot-clef ne donne
+de règle utilisable, la deuxième clause échoue et Prolog passe à celle-ci.
+Elle réussit toujours (son premier argument est \lstinline|_|) et rappelle à
+l'utilisateur ce qu'il peut demander.
+
+\subsection{simplifier/2}\label{sec:simplifier}
+
+\extrait{grandgousier.pl, lignes 46 à 66}
+\begin{lstlisting}[style=fichier,firstnumber=46]
+% simplification(Mot,Mot_retenu)
+
+simplification(vins,vin).
+simplification(autres,autre).
+simplification(st,saint).
+simplification(conseilleriez,conseillez).
+simplification(recommandez,conseillez).
+simplification(proposez,conseillez).
+simplification(suggerez,conseillez).
+simplification(parlez,decrivez).
+simplification(presentez,decrivez).
+simplification(preparer,cuisiner).
+simplification(manger,cuisiner).
+simplification(servir,cuisiner).
+simplification(coute,prix).
+simplification(combien,prix).
+
+simplifier([],[]).
+simplifier([M|L],[S|Ls]) :-
+   simplification(M,S), !,
+   simplifier(L,Ls).
+\end{lstlisting}
+
+
+\pas{Pourquoi cette étape ?} L'énoncé précise qu'« une seule règle
+\texttt{mclef} peut être définie pour un mot-clef ». Or « vins » et « vin »,
+ou « conseillez » et « recommandez », veulent dire la même chose pour le bot.
+Plutôt que d'écrire chaque règle en double, on ramène d'abord ces mots à une
+seule forme. Le programme Eliza fait la même chose avec ses règles de
+simplification (\lstinline|sr|).
+
+\pas{La table.} \lstinline|simplification(Mot,Mot_retenu)| : chaque fois que \lstinline|Mot|
+apparaît dans la question, il est remplacé par \lstinline|Mot_retenu|.
+
+\begin{center}
+\begin{tabular}{@{}p{5.6cm}ll@{}}
+\toprule
+Mots de la question & Mot retenu & Utilité \\
+\midrule
+vins & vin & pluriel \\
+autres & autre & pluriel \\
+st & saint & « St Joseph », « Nuits St Georges » \\
+conseilleriez, recommandez, proposez, suggerez & conseillez & demande de conseil \\
+parlez, presentez & decrivez & « Parlez-moi du\dots{} » \\
+preparer, manger, servir & cuisiner & on parle d'un repas \\
+coute, combien & prix & « Combien coûte\dots{} » \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\pas{Les trois clauses de simplifier.}
+\begin{enumerate}
+\item La liste vide reste vide : c'est l'arrêt de la récursion.
+\item Si le premier mot \lstinline|M| a une simplification \lstinline|S|, on met \lstinline|S| dans le
+  résultat et on continue avec le reste. La coupure \lstinline|!| interdit d'essayer
+  la troisième clause pour ce mot.
+\item Sinon, le mot est gardé tel quel.
+\end{enumerate}
+
+\begin{lstlisting}[style=requete]
+?- simplifier([auriez,vous,d,autres,vins,de,bourgogne],L).
+L = [auriez, vous, d, autre, vin, de, bourgogne].
+
+?- simplifier([combien,coute,le,st,joseph],L).
+L = [prix, prix, le, saint, joseph].
+\end{lstlisting}
+
+Dans le deuxième exemple, « combien » et « coûte » deviennent tous les deux
+\lstinline|prix|. Ce n'est pas gênant : il suffit que le mot \lstinline|prix| soit présent.
+
+\pas{Déroulé du premier exemple, mot par mot.}
+
+\begin{center}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Mot & \lstinline|simplification(Mot,S)| ? & Clause & Mot écrit \\
+\midrule
+auriez & non & 3 & auriez \\
+vous & non & 3 & vous \\
+d & non & 3 & d \\
+autres & oui, \lstinline|S = autre| & 2 & autre \\
+vins & oui, \lstinline|S = vin| & 2 & vin \\
+de & non & 3 & de \\
+bourgogne & non & 3 & bourgogne \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{uniformiser/2}\label{sec:uniformiser}
+
+Un nom de vin tient souvent en plusieurs mots : « Nuits-Saint-Georges » est
+lu \lstinline|[nuits,saint,georges]|. Pour que les règles restent simples, on remplace
+d'abord ces suites de mots par \textbf{un seul terme} qui dit de quoi il
+s'agit.
+
+\begin{lstlisting}[style=requete]
+?- uniformiser([que,donne,le,nuits,saint,georges,en,bouche],L).
+L = [que, donne, le, vin(nuits_saint_georges_2013), en, bouche].
+\end{lstlisting}
+
+Il y a quatre sortes de termes : \lstinline|vin(Id)|, \lstinline|appellation(App)|,
+\lstinline|region(Reg)| et \lstinline|plat(Plat)|. Le squelette contenait une première version de
+cette idée, \lstinline|nom_vins_uniforme/2|, limitée à deux vins écrits en dur dans le
+code. Ici, tout vient des alias de \texttt{vins.pl}.
+
+\extrait{grandgousier.pl, lignes 81 à 105}
+\begin{lstlisting}[style=fichier,firstnumber=81]
+% entite(Mots,Terme) : la suite de mots Mots designe l'entite Terme
+
+entite(Mots,vin(Id))          :- alias(Id,Mots).
+entite(Mots,appellation(App)) :- alias_appellation(App,Mots).
+entite(Mots,region(Reg))      :- alias_region(Reg,Mots).
+entite(Mots,plat(Plat))       :- alias_plat(Plat,Mots).
+
+uniformiser([],[]).
+uniformiser(L,[Terme|Lu]) :-
+   plus_long_alias(L,Terme,Reste), !,
+   uniformiser(Reste,Lu).
+uniformiser([M|L],[M|Lu]) :-
+   uniformiser(L,Lu).
+
+% plus_long_alias(L,Terme,Reste) : Terme est l'entite designee par le
+% plus long alias qui commence la liste L ; Reste est la suite de L
+
+plus_long_alias(L,Terme,Reste) :-
+   findall(N-T-R,
+           ( entite(Mots,T), append(Mots,R,L), length(Mots,N) ),
+           Candidats),
+   Candidats = [_|_],
+   findall(N, member(N-_-_,Candidats), Longueurs),
+   max_list(Longueurs,Max),
+   member(Max-Terme-Reste,Candidats), !.
+\end{lstlisting}
+
+
+\pas{entite/2.} \lstinline|entite(Mots,Terme)| réunit les quatre familles d'alias sous
+un seul prédicat. La première clause se lit : « la suite de mots \lstinline|Mots|
+désigne le terme \lstinline|vin(Id)| si \lstinline|Mots| est un alias du vin \lstinline|Id| ».
+
+\begin{lstlisting}[style=requete]
+?- entite([saint,joseph],T).
+T = vin(saint_joseph_2014) ;
+T = appellation(saint_joseph).
+
+?- entite(Mots,region(rhone)).
+Mots = [vallee, du, rhone] ;
+Mots = [cotes, du, rhone] ;
+Mots = [rhone].
+\end{lstlisting}
+
+« Saint-Joseph » désigne à la fois un vin et une appellation. L'ordre des
+quatre clauses fixe la priorité : vin, puis appellation, puis région, puis
+plat. On verra juste après comment.
+
+\pas{plus\_long\_alias/3.} \lstinline|plus_long_alias(L,Terme,Reste)| regarde si la
+liste \lstinline|L| \emph{commence} par un alias. Si oui, \lstinline|Terme| est l'entité
+désignée et \lstinline|Reste| est ce qui suit l'alias. Ligne par ligne :
+
+\begin{enumerate}
+\item Le premier \lstinline|findall| rassemble tous les \textbf{candidats}. Pour chaque
+  alias \lstinline|Mots| connu (\lstinline|entite(Mots,T)|), il teste si \lstinline|L| commence par \lstinline|Mots|
+  (\lstinline|append(Mots,R,L)| : « \lstinline|L| est \lstinline|Mots| suivi de \lstinline|R| »), et note la longueur
+  \lstinline|N| de l'alias. Chaque candidat est un triplet \lstinline|N-T-R| : longueur, terme,
+  reste.
+\item \lstinline!Candidats = [_|_]! exige qu'il y ait au moins un candidat. S'il n'y en
+  a aucun, le prédicat échoue : \lstinline|L| ne commence par aucun nom connu.
+\item Le deuxième \lstinline|findall| extrait les longueurs, et \lstinline|max_list| garde la
+  plus grande.
+\item \lstinline|member(Max-Terme-Reste,Candidats)| prend le premier candidat qui a
+  cette longueur. La coupure \lstinline|!| empêche d'en prendre un autre.
+\end{enumerate}
+
+\pas{Exemple 1 : le plus long gagne.} Avec \lstinline|L = [bourgogne,pinot,noir,svp]|,
+les candidats sont :
+
+\begin{lstlisting}[style=requete]
+[ 3-vin(bourgogne_pinot_noir_2014)-[svp],
+  3-appellation(bourgogne_pinot_noir)-[svp],
+  1-region(bourgogne)-[pinot,noir,svp] ]
+\end{lstlisting}
+
+La plus grande longueur est 3. La région \lstinline|bourgogne| (longueur 1) est donc
+écartée : « Bourgogne Pinot Noir » est bien compris comme un vin, et non
+comme la région Bourgogne suivie de deux mots inconnus.
+
+\pas{Exemple 2 : à longueur égale, le vin passe d'abord.} Il reste deux
+candidats de longueur 3. \lstinline|findall| conserve l'ordre dans lequel il trouve
+les solutions, donc l'ordre des clauses de \lstinline|entite| : le vin est en tête.
+\lstinline|member| le prend, et la coupure empêche de passer à l'appellation.
+
+\begin{lstlisting}[style=requete]
+?- plus_long_alias([bourgogne,pinot,noir,svp],T,R).
+T = vin(bourgogne_pinot_noir_2014),
+R = [svp].
+\end{lstlisting}
+
+Ce choix est raisonnable : quand on dit « le Saint-Joseph », on pense le plus
+souvent au vin. Pour une question sur l'appellation, une règle retrouve
+l'appellation à partir du vin (section~\ref{sec:regles-appellation}).
+
+\pas{uniformiser/2.} Trois clauses, sur le même modèle que \lstinline|simplifier| :
+\begin{enumerate}
+\item la liste vide reste vide ;
+\item si la liste commence par un alias, on écrit le terme, puis on continue
+  avec \emph{ce qui suit l'alias} (\lstinline|Reste|), ce qui saute tous les mots de
+  l'alias d'un coup ;
+\item sinon, le premier mot est gardé et on continue avec la suite.
+\end{enumerate}
+
+\pas{Déroulé complet} pour \lstinline|[que,donne,le,nuits,saint,georges,en,bouche]| :
+
+\begin{center}
+\begin{tabular}{@{}p{6.0cm}p{4.0cm}p{5.4cm}@{}}
+\toprule
+Liste restante & Début = alias ? & Écrit dans le résultat \\
+\midrule
+\lstinline|[que,donne,le,nuits,...]| & non & \lstinline|que| \\
+\lstinline|[donne,le,nuits,...]| & non & \lstinline|donne| \\
+\lstinline|[le,nuits,saint,...]| & non & \lstinline|le| \\
+\lstinline|[nuits,saint,georges,en,bouche]| & oui, sur 3 mots &
+  \lstinline|vin(nuits_saint_georges_2013)| \\
+\lstinline|[en,bouche]| & non & \lstinline|en| \\
+\lstinline|[bouche]| & non & \lstinline|bouche| \\
+\lstinline|[]| & --- & fin \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+À la quatrième ligne, les candidats étaient
+\lstinline|3-vin(nuits_saint_georges_2013)-[en,bouche]| et
+\lstinline|3-appellation(nuits_saint_georges)-[en,bouche]| : même longueur, le vin
+passe d'abord.
+
+\subsection{mots\_clefs/2}\label{sec:motsclefs}
+
+\extrait{grandgousier.pl, lignes 115 à 124}
+\begin{lstlisting}[style=fichier,firstnumber=115]
+mots_clefs(L,Clefs) :-
+   findall(I-C, ( member(M,L), clef_de(M,C), mclef(C,I) ), Paires),
+   sort(0, @>, Paires, Triees),
+   findall(C, member(_-C,Triees), Clefs).
+
+% clef_de(Element,Clef) : un mot donne lui-meme, un terme donne son nom
+%   Ex : clef_de(bouche,bouche), clef_de(region(bourgogne),region)
+
+clef_de(M,M) :- atom(M).
+clef_de(T,C) :- compound(T), functor(T,C,1).
+\end{lstlisting}
+
+
+L'énoncé demande de construire la liste des mots-clefs de la question et de
+l'ordonner selon leur importance.
+
+\pas{clef\_de/2.} Chaque élément de la question peut donner un mot-clef :
+\begin{itemize}
+\item un mot ordinaire (un atome) se donne lui-même : \lstinline|bouche| donne
+  \lstinline|bouche| ;
+\item un terme donne son nom : \lstinline|region(bourgogne)| donne \lstinline|region|,
+  \lstinline|vin(hermitage_2007)| donne \lstinline|vin|. C'est \lstinline|functor(T,C,1)| qui extrait le
+  nom \lstinline|C| d'un terme \lstinline|T| à un argument.
+\end{itemize}
+
+La deuxième possibilité est importante. Dans « Vous auriez un Graves ? », le
+seul mot utile est le nom de l'appellation. Une fois uniformisée, la question
+est \lstinline|[vous,auriez,un,appellation(graves)]|, et c'est le terme lui-même qui
+fournit le mot-clef \lstinline|appellation|.
+
+Un nombre (comme \lstinline|20|) n'est ni un atome ni un terme composé : il ne donne
+aucun mot-clef.
+
+\pas{mots\_clefs/2, ligne par ligne.}
+\begin{enumerate}
+\item Le premier \lstinline|findall| parcourt la question (\lstinline|member(M,L)|), calcule le
+  mot-clef possible de chaque élément (\lstinline|clef_de(M,C)|) et ne garde que ceux
+  qui sont dans la table (\lstinline|mclef(C,I)|). Il produit des paires
+  \lstinline|Importance-Clef|.
+\item \lstinline|sort(0,@>,Paires,Triees)| trie ces paires de la plus grande à la plus
+  petite. Comme l'importance est écrite en premier dans la paire, c'est elle
+  qui décide. Ce tri retire aussi les doublons.
+\item Le deuxième \lstinline|findall| enlève les importances pour ne garder que les
+  mots-clefs, dans l'ordre.
+\end{enumerate}
+
+\pas{Exemple.} Pour \lstinline|[quels,vin,de,region(bourgogne),me,conseillez,vous]| :
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Élément & \lstinline|clef_de| & Dans la table ? \\
+\midrule
+quels & quels & non \\
+vin & vin & oui, importance 4 \\
+de & de & non \\
+region(bourgogne) & region & oui, importance 5 \\
+me & me & non \\
+conseillez & conseillez & oui, importance 3 \\
+vous & vous & non \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{lstlisting}[style=requete]
+Paires = [4-vin, 5-region, 3-conseillez]
+Triees = [5-region, 4-vin, 3-conseillez]
+Clefs  = [region, vin, conseillez]
+\end{lstlisting}
+
+\pas{Deux remarques.}
+\begin{itemize}
+\item \emph{Les doublons.} Dans « Quel vin\dots{} l'Hermitage », le mot \lstinline|vin|
+  et le terme \lstinline|vin(hermitage_2007)| donnent deux fois la paire \lstinline|4-vin|. Le
+  tri n'en garde qu'une.
+\item \emph{Les égalités.} \lstinline|bouche|, \lstinline|nez| et \lstinline|prix| ont la même importance
+  (10). Le tri les départage alors par ordre alphabétique inverse : \lstinline|prix|,
+  puis \lstinline|nez|, puis \lstinline|bouche|. Cela n'a d'effet que si la question contient
+  deux de ces mots à la fois.
+\end{itemize}
+
+\subsection{correspond/2}\label{sec:correspond}
+
+\extrait{grandgousier.pl, lignes 136 à 142}
+\begin{lstlisting}[style=fichier,firstnumber=136]
+% CORRECTION 1 : remplace match_pattern/2 du squelette
+
+correspond([],_).
+correspond([E|Es],[E|Ms]) :-
+   correspond(Es,Ms).
+correspond([E|Es],[_|Ms]) :-
+   correspond([E|Es],Ms).
+\end{lstlisting}
+
+
+Un \emph{pattern} est la liste des éléments qu'une règle veut trouver dans la
+question. \lstinline|correspond(Pattern,Question)| réussit si ces éléments sont
+présents \textbf{dans le même ordre}, avec éventuellement d'autres mots
+avant, entre et après.
+
+\begin{lstlisting}[style=requete]
+?- correspond([vin(V),bouche],
+              [que,donne,le,vin(nuits_saint_georges_2013),en,bouche]).
+V = nuits_saint_georges_2013.
+\end{lstlisting}
+
+Le pattern contient une variable, \lstinline|V|. En réussissant, \lstinline|correspond| lui donne
+une valeur : c'est ainsi que la règle apprend de quel vin on parle.
+
+\pas{Les trois clauses.}
+\begin{enumerate}
+\item Un pattern vide correspond à n'importe quoi : tout a été trouvé.
+\item Si le premier élément du pattern s'unifie avec le premier mot de la
+  question, on continue avec la suite des deux listes.
+\item Sinon (ou si le choix précédent mène à un échec), on saute un mot de la
+  question et on réessaie avec le même pattern.
+\end{enumerate}
+Il n'y a pas de clause pour un pattern non vide face à une question vide :
+dans ce cas, le prédicat échoue, ce qui est voulu.
+
+\pas{Déroulé de l'exemple.}
+
+\begin{center}
+\begin{tabular}{@{}p{3.3cm}p{6.6cm}p{4.6cm}@{}}
+\toprule
+Pattern restant & Question restante & Action \\
+\midrule
+\lstinline|[vin(V),bouche]| & \lstinline|[que,donne,le,vin(...),en,bouche]| & \lstinline|que| ne s'unifie pas : on saute \\
+\lstinline|[vin(V),bouche]| & \lstinline|[donne,le,vin(...),en,bouche]| & on saute \\
+\lstinline|[vin(V),bouche]| & \lstinline|[le,vin(...),en,bouche]| & on saute \\
+\lstinline|[vin(V),bouche]| & \lstinline|[vin(...),en,bouche]| & unification : \lstinline|V| reçoit le vin \\
+\lstinline|[bouche]| & \lstinline|[en,bouche]| & on saute \\
+\lstinline|[bouche]| & \lstinline|[bouche]| & unification \\
+\lstinline|[]| & \lstinline|[]| & réussite \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\pas{L'ordre compte.} Le pattern \lstinline|[vin(V),bouche]| ne correspond pas à
+« Et en bouche, que donne le Chambolle-Musigny ? », où le vin vient
+\emph{après} le mot « bouche ». C'est pourquoi il existe une deuxième règle,
+de pattern \lstinline|[bouche,vin(V)]|.
+
+\pas{Plusieurs façons de correspondre.} Le pattern \lstinline|[entre,X,et,Y]| contient
+deux variables libres, qui peuvent s'unifier avec n'importe quel mot. Face à
+« des vins entre les 20 et 35 EUR », il y a plusieurs solutions :
+
+\begin{lstlisting}[style=requete]
+?- correspond([entre,X,et,Y],[vin,entre,les,20,et,35,eur]).
+X = les, Y = 35 ;
+X = les, Y = eur ;
+X = 20,  Y = 35 ;
+X = 20,  Y = eur.
+\end{lstlisting}
+
+La première solution (\lstinline|X = les|) n'est pas la bonne. C'est la condition de la
+règle qui tranche : elle exige que \lstinline|X| et \lstinline|Y| soient des nombres. Comme
+\lstinline|call(Condition)| vient juste après \lstinline|correspond| dans \lstinline|produire_reponse|, un
+échec de la condition fait revenir Prolog dans \lstinline|correspond|, qui propose la
+solution suivante, jusqu'à \lstinline|X = 20, Y = 35|.
+
+\pas{Par rapport au squelette.} Ce prédicat remplace \lstinline|match_pattern/2|, qui
+contenait une faute de frappe et obligeait les mots à se suivre exactement.
+Les détails sont au chapitre~\ref{ch:corrections} (correction~1).
+
+\subsection{La table des mots-clefs}\label{sec:mclef}
+
+\extrait{grandgousier.pl, lignes 153 à 165}
+\begin{lstlisting}[style=fichier,firstnumber=153]
+mclef(autre,12).
+mclef(entre,11).
+mclef(bouche,10).
+mclef(nez,10).
+mclef(prix,10).
+mclef(plus,9).
+mclef(decrivez,9).
+mclef(plat,9).
+mclef(cuisiner,8).
+mclef(appellation,6).
+mclef(region,5).
+mclef(vin,4).
+mclef(conseillez,3).
+\end{lstlisting}
+
+
+\lstinline|mclef(Mot,Importance)| : plus le nombre est grand, plus le mot-clef est
+examiné tôt. Il y a 13 mots-clefs, et un seul fait \lstinline|mclef| par mot-clef,
+comme le demande l'énoncé.
+
+\begin{center}
+\begin{tabular}{@{}rlp{9.2cm}@{}}
+\toprule
+Imp. & Mot-clef & Vient de \\
+\midrule
+12 & autre & « d'autres vins » \\
+11 & entre & « entre 20 et 35 EUR » \\
+10 & bouche, nez, prix & le mot lui-même (ou « combien », « coûte » pour \lstinline|prix|) \\
+9 & plus & « en dire plus » \\
+9 & decrivez & « décrivez », « parlez-moi », « présentez-moi » \\
+9 & plat & un nom de plat reconnu, comme \lstinline|plat(canard)| \\
+8 & cuisiner & « cuisiner », « préparer », « manger », « servir » \\
+6 & appellation & le mot « appellation » ou un nom d'appellation reconnu \\
+5 & region & un nom de région reconnu \\
+4 & vin & le mot « vin(s) » ou un nom de vin reconnu \\
+3 & conseillez & « conseillez », « recommandez »\dots \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\pas{Comment l'ordre a été choisi.} Le principe : \textbf{le mot le plus
+précis passe en premier}. Trois exemples montrent pourquoi.
+
+\begin{itemize}
+\item « Auriez-vous \emph{d'autres} vins de \emph{Bourgogne} ? » contient
+  \lstinline|autre| et \lstinline|region|. Si \lstinline|region| passait d'abord, le bot recommencerait la
+  liste des vins de Bourgogne au début. \lstinline|autre| doit donc être plus
+  important.
+\item « Des vins dont le \emph{prix} est \emph{entre} 12 et 16 euros »
+  contient \lstinline|prix| et \lstinline|entre|. Les règles de \lstinline|prix| répondent au prix d'un vin
+  précis ; la dernière, de pattern \lstinline|[prix]|, accepte toute question
+  contenant ce mot et demanderait « De quel vin\dots{} ? ». \lstinline|entre| doit donc
+  passer avant \lstinline|prix|.
+\item « Quels \emph{vins} de \emph{Bourgogne}\dots{} » contient \lstinline|vin| et
+  \lstinline|region|. La règle \lstinline|[vin]| accepte toute question contenant le mot « vin »
+  et demande une précision. \lstinline|region| doit donc passer avant \lstinline|vin|.
+\end{itemize}
+
+La leçon générale : une règle « fourre-tout », dont le pattern ne contient
+que le mot-clef, bloque tous les mots-clefs moins importants. Il faut donc
+placer ces mots-clefs en bas de la table.
+
+
+\newpage
+\section{Les outils de présentation}
+
+Ces petits prédicats mettent en forme les prix et les vins. Les règles les
+utilisent pour construire leurs réponses.
+
+\subsection{nb\_max\_vins/1}
+
+\extrait{grandgousier.pl, lignes 174 à 175}
+\begin{lstlisting}[style=fichier,firstnumber=174]
+% nb_max_vins(N) : nombre de vins proposes dans une meme reponse
+nb_max_vins(3).
+\end{lstlisting}
+
+
+Le bot propose au plus 3 vins par réponse, comme dans l'énoncé. Le nombre est
+écrit à un seul endroit : pour passer à 5, on ne change que cette ligne.
+
+\subsection{texte\_prix/2}
+
+\extrait{grandgousier.pl, lignes 177 à 182}
+\begin{lstlisting}[style=fichier,firstnumber=177]
+% texte_prix(Prix,Texte) : ecrit un prix avec une virgule
+%   Ex : texte_prix(7.99,T) donne T = '7,99'
+texte_prix(Prix,Texte) :-
+   format(atom(A),'~2f',[Prix]),
+   atomic_list_concat(Morceaux,'.',A),
+   atomic_list_concat(Morceaux,',',Texte).
+\end{lstlisting}
+
+
+Dans \texttt{vins.pl}, un prix est un nombre : \lstinline|7.99|. À l'écran, on veut
+« 7,99 », avec une virgule et toujours deux décimales. Trois étapes :
+
+\begin{enumerate}
+\item \lstinline|format(atom(A),'~2f',[Prix])| écrit le nombre avec deux décimales
+  dans un atome : \lstinline|A = '7.99'|. Le nombre \lstinline|12| donnerait \lstinline|'12.00'|.
+\item \lstinline|atomic_list_concat(Morceaux,'.',A)| est utilisé ici « à l'envers » :
+  \lstinline|A| est connu, et le prédicat le découpe à chaque point.
+  \lstinline|Morceaux = ['7','99']|.
+\item \lstinline|atomic_list_concat(Morceaux,',',Texte)| recolle les morceaux, avec
+  une virgule cette fois : \lstinline|Texte = '7,99'|.
+\end{enumerate}
+
+\begin{lstlisting}[style=requete]
+?- texte_prix(7.99,T).
+T = '7,99'.
+
+?- texte_prix(33.5,T).
+T = '33,50'.
+\end{lstlisting}
+
+\subsection{lignes\_vin/2 et lignes\_vins/2}
+
+\extrait{grandgousier.pl, lignes 184 à 197}
+\begin{lstlisting}[style=fichier,firstnumber=184]
+% lignes_vin(Id,Lignes) : les deux lignes qui presentent un vin
+lignes_vin(Id,[ ['-',Nom,','], [Ligne2] ]) :-
+   nom(Id,Nom),
+   resume(Id,Resume),
+   prix(Id,Prix),
+   texte_prix(Prix,TexteP),
+   format(atom(Ligne2),'  ~w (~w EUR la bouteille)',[Resume,TexteP]).
+
+% lignes_vins(Ids,Lignes) : les lignes qui presentent une liste de vins
+lignes_vins([],[]).
+lignes_vins([Id|Ids],Lignes) :-
+   lignes_vin(Id,L1),
+   lignes_vins(Ids,L2),
+   append(L1,L2,Lignes).
+\end{lstlisting}
+
+
+\lstinline|lignes_vin(Id,Lignes)| fabrique les deux lignes qui présentent un vin dans
+une liste.
+
+\begin{itemize}
+\item La première ligne est \lstinline|['-',Nom,',']| : un tiret, le nom, une virgule.
+\item La deuxième est un seul atome, fabriqué par \lstinline|format|. Dans le modèle
+  \lstinline|'  ~w (~w EUR la bouteille)'|, le premier \lstinline|~w| est remplacé par le résumé
+  et le second par le prix. Les deux espaces du début servent à aligner le
+  texte sous le nom du vin.
+\end{itemize}
+
+\begin{lstlisting}[style=requete]
+?- lignes_vin(hermitage_2007,L).
+L = [ ['-', 'Hermitage rouge 2007', ','],
+      ['  un grand vin (33,98 EUR la bouteille)'] ].
+\end{lstlisting}
+
+\lstinline|lignes_vins(Ids,Lignes)| fait la même chose pour une liste de vins. C'est
+une récursion classique : les lignes du premier vin (\lstinline|L1|), puis celles des
+vins suivants (\lstinline|L2|), mises bout à bout par \lstinline|append|. Pour deux vins, on
+obtient donc quatre lignes.
+
+\subsection{premiers/4}
+
+\extrait{grandgousier.pl, lignes 199 à 205}
+\begin{lstlisting}[style=fichier,firstnumber=199]
+% premiers(N,L,Debut,Reste) : Debut contient les N premiers elements
+% de L, Reste contient les suivants
+premiers(0,L,[],L) :- !.
+premiers(_,[],[],[]) :- !.
+premiers(N,[X|L],[X|Debut],Reste) :-
+   N1 is N-1,
+   premiers(N1,L,Debut,Reste).
+\end{lstlisting}
+
+
+\lstinline|premiers(N,L,Debut,Reste)| coupe la liste \lstinline|L| en deux : les \lstinline|N| premiers
+éléments d'un côté, les suivants de l'autre.
+
+\begin{enumerate}
+\item Si \lstinline|N| vaut 0, on a pris ce qu'il fallait : \lstinline|Debut| est vide et tout
+  ce qui reste va dans \lstinline|Reste|.
+\item Si la liste est vide, il n'y a plus rien à prendre, même si \lstinline|N| n'est
+  pas encore à 0.
+\item Sinon, on prend le premier élément \lstinline|X| et on continue avec \lstinline|N-1|.
+\end{enumerate}
+
+\begin{lstlisting}[style=requete]
+?- premiers(3,[a,b,c,d,e],Debut,Reste).
+Debut = [a, b, c],
+Reste = [d, e].
+
+?- premiers(3,[a,b],Debut,Reste).
+Debut = [a, b],
+Reste = [].
+\end{lstlisting}
+
+Le deuxième essai montre le rôle de la clause 2 : s'il y a moins de 3
+éléments, on les prend tous. C'est \lstinline|Reste| qui sera gardé en mémoire pour
+répondre à « d'autres vins ».
+
+\subsection{le\_nom/2 et phrase\_vin/2}
+
+\extrait{grandgousier.pl, lignes 207 à 221}
+\begin{lstlisting}[style=fichier,firstnumber=207]
+% le_nom(Id,Mots) : le nom du vin precede de "le", sauf s'il commence
+% deja par "La"
+le_nom(Id,[Nom]) :-
+   nom(Id,Nom),
+   sub_atom(Nom,0,_,_,'La '), !.
+le_nom(Id,[le,Nom]) :-
+   nom(Id,Nom).
+
+% phrase_vin(Id,Lignes) : propose un seul vin, en une phrase
+phrase_vin(Id,[L1,[L2]]) :-
+   le_nom(Id,LeNom),
+   append([oui, ',', je, vous, conseille],LeNom,L1),
+   prix(Id,Prix),
+   texte_prix(Prix,TexteP),
+   format(atom(L2),'(~w EUR la bouteille).',[TexteP]).
+\end{lstlisting}
+
+
+\pas{le\_nom/2.} Pour écrire « je vous conseille \emph{le} Ch. Menota », il
+faut l'article « le » devant le nom. Mais un nom du catalogue commence déjà
+par un article : « La Fleur de Pomys ». Écrire « le La Fleur de Pomys »
+serait une faute.
+
+\begin{itemize}
+\item Première clause : \lstinline|sub_atom(Nom,0,_,_,'La ')| teste si le nom commence
+  par \lstinline|'La '| (le \lstinline|0| veut dire « à partir de la position 0 »). Si oui, le
+  nom est donné seul.
+\item Deuxième clause : sinon, on met \lstinline|le| devant.
+\end{itemize}
+
+\begin{lstlisting}[style=requete]
+?- le_nom(hermitage_2007,M).
+M = [le, 'Hermitage rouge 2007'].
+
+?- le_nom(fleur_de_pomys_2012,M).
+M = ['La Fleur de Pomys 2012 - Saint-Estephe'].
+\end{lstlisting}
+
+\pas{phrase\_vin/2.} Quand il n'y a qu'un vin à proposer, une liste à puces
+serait lourde. \lstinline|phrase_vin| fabrique une phrase, comme dans l'énoncé :
+
+\begin{lstlisting}[style=requete]
+?- phrase_vin(menota_2014,R).
+R = [ [oui, ',', je, vous, conseille, le, 'Ch. Menota Cuvee Montgarede 2014'],
+      ['(9,46 EUR la bouteille).'] ].
+\end{lstlisting}
+
+La première ligne est le début de phrase suivi du résultat de \lstinline|le_nom|
+(collés par \lstinline|append|). La deuxième est le prix entre parenthèses, fabriqué
+par \lstinline|format|.
+
+
+\newpage
+\section{Le choix des vins et la mémoire}\label{sec:memoire}
+
+\subsection{Les critères}
+
+Trois questions de l'énoncé demandent une liste de vins : les vins d'une
+région, les vins entre deux prix, les vins d'une appellation. Plutôt que
+d'écrire trois fois le même code, on représente la demande par un terme,
+appelé \textbf{critère} :
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Critère & Signification \\
+\midrule
+\lstinline|region(bourgogne)| & les vins de Bourgogne \\
+\lstinline|appellation(graves)| & les vins de l'appellation Graves \\
+\lstinline|entre(20,35)| & les vins dont le prix va de 20 à 35 euros \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\extrait{grandgousier.pl, lignes 233 à 243}
+\begin{lstlisting}[style=fichier,firstnumber=233]
+% satisfait(Id,Critere) : le vin Id repond au critere
+satisfait(Id,region(Reg))      :- region(Id,Reg).
+satisfait(Id,appellation(App)) :- appellation(Id,App).
+satisfait(Id,entre(Min,Max))   :- prix(Id,P), Min =< P, P =< Max.
+
+% vins_selon(Critere,Ids) : les vins qui repondent au critere, du moins
+% cher au plus cher
+vins_selon(Critere,Ids) :-
+   findall(Prix-Id, ( satisfait(Id,Critere), prix(Id,Prix) ), Paires),
+   keysort(Paires,Triees),
+   findall(Id, member(_-Id,Triees), Ids).
+\end{lstlisting}
+
+
+\pas{satisfait/2.} Une clause par sorte de critère. La troisième se lit :
+« le vin \lstinline|Id| satisfait \lstinline|entre(Min,Max)| si son prix \lstinline|P| est compris entre
+\lstinline|Min| et \lstinline|Max| ». Les bornes sont incluses.
+
+\pas{vins\_selon/2.} Donne les vins qui satisfont un critère, du moins cher
+au plus cher.
+\begin{enumerate}
+\item \lstinline|findall| rassemble des paires \lstinline|Prix-Id| pour tous les vins qui
+  satisfont le critère.
+\item \lstinline|keysort| trie ces paires selon leur première partie, le prix.
+\item Le second \lstinline|findall| enlève les prix pour ne garder que les
+  identifiants.
+\end{enumerate}
+
+\begin{lstlisting}[style=requete]
+?- vins_selon(region(bourgogne),Ids).
+Ids = [coteaux_bourguignons_2014, bourgogne_pinot_noir_2014,
+       hautes_cotes_de_nuits_2014, nuits_saint_georges_2013,
+       chambolle_musigny_2012].
+
+?- vins_selon(entre(20,35),Ids).
+Ids = [fleur_de_pomys_2012, hermitage_2007].
+
+?- vins_selon(appellation(graves),Ids).
+Ids = [menota_2014].
+\end{lstlisting}
+
+Pour la Bourgogne, les paires triées sont \lstinline|7.99-coteaux...|,
+\lstinline|11.92-bourgogne_pinot...|, \lstinline|15.16-hautes_cotes...|, \lstinline|42.35-nuits...| et
+\lstinline|63.85-chambolle...| : on retrouve l'ordre de l'énoncé.
+
+\subsection{La mémoire}
+
+\extrait{grandgousier.pl, lignes 245 à 251}
+\begin{lstlisting}[style=fichier,firstnumber=245]
+% memoire_vins(Critere,Reste) : le dernier critere utilise et les vins
+% pas encore presentes pour ce critere
+:- dynamic memoire_vins/2.
+
+memoriser(Critere,Reste) :-
+   retractall(memoire_vins(_,_)),
+   assertz(memoire_vins(Critere,Reste)).
+\end{lstlisting}
+
+
+Pour répondre à « Auriez-vous d'autres vins de Bourgogne ? », le bot doit se
+souvenir de ce qu'il a déjà proposé. Or, en Prolog, les variables sont
+oubliées dès qu'une question est traitée. La seule façon de garder une
+information d'une question à la suivante est de \textbf{l'écrire dans la
+base de faits} pendant l'exécution.
+
+\begin{itemize}
+\item \lstinline|:- dynamic memoire_vins/2.| annonce que ce prédicat changera pendant
+  l'exécution. Sans cette ligne, interroger \lstinline|memoire_vins| avant qu'il
+  existe provoquerait une erreur ; avec elle, la question échoue simplement.
+\item \lstinline|memoire_vins(Critere,Reste)| retient le dernier critère utilisé et les
+  vins \emph{pas encore présentés} pour ce critère.
+\item \lstinline|memoriser(Critere,Reste)| efface l'ancienne mémoire (\lstinline|retractall|),
+  puis écrit la nouvelle (\lstinline|assertz|). Il n'y a donc jamais plus d'un fait
+  \lstinline|memoire_vins| à la fois.
+\end{itemize}
+
+Le programme Eliza utilise le même procédé avec son prédicat \lstinline|mem/1|.
+
+\subsection{proposer/2 : la première réponse pour un critère}
+
+\extrait{grandgousier.pl, lignes 253 à 275}
+\begin{lstlisting}[style=fichier,firstnumber=253]
+% intro(Critere,Ligne) : la premiere ligne de la reponse
+intro(region(_),      [en, premier, conseil, ',', je, vous, propose, les, vins, suivants]).
+intro(appellation(_), [oui, ',', je, vous, conseille]).
+intro(entre(_,_),     [oui, ',', je, vous, conseille]).
+
+% proposer(Critere,Rep) : premiere reponse pour un critere
+proposer(Critere,Rep) :-
+   vins_selon(Critere,Ids),
+   rep_proposer(Ids,Critere,Rep).
+
+% aucun vin, un seul vin, plusieurs vins
+rep_proposer([],_,[L1,L2]) :-
+   L1 = [non, ',', desole, ',', je, n, '\'', ai, pas, de, vin, qui, corresponde],
+   L2 = [a, votre, demande, '.'].
+rep_proposer([Id],Critere,Rep) :-
+   memoriser(Critere,[]),
+   phrase_vin(Id,Rep).
+rep_proposer([Id1,Id2|Ids],Critere,[Intro|Lignes]) :-
+   nb_max_vins(N),
+   premiers(N,[Id1,Id2|Ids],Premiers,Reste),
+   lignes_vins(Premiers,Lignes),
+   memoriser(Critere,Reste),
+   intro(Critere,Intro).
+\end{lstlisting}
+
+
+\pas{intro/2.} La première ligne de la réponse dépend du critère, pour
+coller à l'énoncé : « En premier conseil, je vous propose les vins
+suivants » pour une région, « Oui, je vous conseille » dans les deux autres
+cas.
+
+\pas{proposer/2.} Il cherche les vins (\lstinline|vins_selon|), puis laisse
+\lstinline|rep_proposer| construire la réponse. \lstinline|rep_proposer| a trois clauses, et
+c'est la \textbf{forme de la liste} en premier argument qui choisit la
+bonne :
+
+\begin{center}
+\begin{tabular}{@{}llp{8.2cm}@{}}
+\toprule
+Premier argument & Cas & Réponse \\
+\midrule
+\lstinline|[]| & aucun vin & « Non, désolé, je n'ai pas de vin qui corresponde à
+  votre demande. » La mémoire n'est pas modifiée. \\
+\lstinline|[Id]| & un seul vin & la phrase de \lstinline|phrase_vin|. La mémoire retient le
+  critère avec un reste vide. \\
+\lstinline![Id1,Id2|Ids]! & au moins deux vins & l'introduction, puis les 3 premiers
+  vins. Les suivants vont en mémoire. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Le motif \lstinline![Id1,Id2|Ids]! ne s'unifie qu'avec une liste d'au moins deux
+éléments. Les trois cas s'excluent donc d'eux-mêmes, sans coupure.
+
+\pas{Troisième clause, ligne par ligne.}
+\begin{enumerate}
+\item \lstinline|nb_max_vins(N)| : \lstinline|N = 3|.
+\item \lstinline!premiers(N,[Id1,Id2|Ids],Premiers,Reste)! sépare les 3 premiers vins
+  des suivants.
+\item \lstinline|lignes_vins(Premiers,Lignes)| fabrique les lignes de présentation.
+\item \lstinline|memoriser(Critere,Reste)| range les vins restants en mémoire.
+\item \lstinline|intro(Critere,Intro)| choisit la première ligne. La réponse complète
+  est \lstinline![Intro|Lignes]!, comme l'annonce la tête de la clause.
+\end{enumerate}
+
+\begin{lstlisting}[style=requete]
+?- proposer(region(bourgogne),R).
+R = [ [en, premier, conseil, ',', je, vous, propose, les, vins, suivants],
+      ['-', 'Coteaux Bourguignons 2014', ','],
+      ['  un vin tres plaisant (7,99 EUR la bouteille)'],
+      ['-', 'Bourgogne Pinot Noir 2014 - Cuvee les Marnes', ','],
+      ['  un vin tres polyvalent (11,92 EUR la bouteille)'],
+      ['-', 'Hautes Cotes de Nuits 2014', ','],
+      ['  un vin fin et de grande personnalite (15,16 EUR la bouteille)'] ].
+
+?- memoire_vins(C,Reste).
+C = region(bourgogne),
+Reste = [nuits_saint_georges_2013, chambolle_musigny_2012].
+\end{lstlisting}
+
+\subsection{autres/1 : la suite de la liste}
+
+\extrait{grandgousier.pl, lignes 277 à 293}
+\begin{lstlisting}[style=fichier,firstnumber=277]
+% autres(Rep) : la suite de la derniere liste presentee
+autres(Rep) :-
+   memoire_vins(Critere,Reste), !,
+   rep_autres(Reste,Critere,Rep).
+autres([L1,L2]) :-
+   L1 = [je, ne, vous, ai, pas, encore, propose, de, vins, '.'],
+   L2 = ['Demandez-moi par exemple les vins d\'une region.'].
+
+rep_autres([],_,[L1,L2]) :-
+   L1 = [non, ',', je, vous, ai, presente, tous, les, vins, qui],
+   L2 = [correspondent, a, votre, demande, '.'].
+rep_autres([Id|Ids],Critere,[Intro|Lignes]) :-
+   nb_max_vins(N),
+   premiers(N,[Id|Ids],Suivants,Reste),
+   lignes_vins(Suivants,Lignes),
+   memoriser(Critere,Reste),
+   Intro = [oui, '.', je, dispose, aussi, de].
+\end{lstlisting}
+
+
+\pas{autres/1.}
+\begin{itemize}
+\item Première clause : s'il y a une mémoire, \lstinline|rep_autres| construit la
+  suite. La coupure empêche de passer à la deuxième clause.
+\item Deuxième clause : il n'y a pas de mémoire, donc rien n'a encore été
+  proposé. Le bot le dit et suggère une question.
+\end{itemize}
+
+\pas{rep\_autres/3.} Là encore, la forme du premier argument décide :
+\begin{itemize}
+\item \lstinline|[]| : tous les vins ont déjà été présentés. Le bot répond « Non, je
+  vous ai présenté tous les vins qui correspondent à votre demande. »
+\item \lstinline![Id|Ids]! : il reste des vins. On en prend 3 au plus, on fabrique
+  leurs lignes, on met à jour la mémoire avec le nouveau reste, et la réponse
+  commence par « Oui. Je dispose aussi de ».
+\end{itemize}
+
+\pas{Exemple : la mémoire au fil des questions.}
+
+\begin{center}
+\begin{tabular}{@{}p{5.2cm}p{9.6cm}@{}}
+\toprule
+Question & Mémoire après la réponse \\
+\midrule
+(début du dialogue) & aucune \\
+Quels vins de Bourgogne\dots{} ? & \lstinline|memoire_vins(region(bourgogne),| \\
+ & \quad \lstinline|[nuits_saint_georges_2013,chambolle_musigny_2012])| \\
+Auriez-vous d'autres vins de Bourgogne ? & \lstinline|memoire_vins(region(bourgogne),[])| \\
+En auriez-vous encore d'autres ? & inchangée ; réponse « Non, je vous ai présenté tous\dots{} » \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{autres\_selon/2 et bornes/4}
+
+\extrait{grandgousier.pl, lignes 295 à 307}
+\begin{lstlisting}[style=fichier,firstnumber=295]
+% autres_selon(Critere,Rep) : la suite si c'est le critere de la
+% derniere liste, une nouvelle liste sinon
+autres_selon(Critere,Rep) :-
+   memoire_vins(Critere,_), !,
+   autres(Rep).
+autres_selon(Critere,Rep) :-
+   proposer(Critere,Rep).
+
+% bornes(X,Y,Min,Max) : range deux prix dans l'ordre croissant
+bornes(X,Y,Min,Max) :-
+   number(X), number(Y),
+   Min is min(X,Y),
+   Max is max(X,Y).
+\end{lstlisting}
+
+
+\pas{autres\_selon/2.} Quand la question précise un critère (« d'autres vins
+\emph{de Bourgogne} »), il faut vérifier que c'est bien celui de la liste en
+cours.
+\begin{itemize}
+\item Première clause : la mémoire porte sur ce même critère. On donne la
+  suite avec \lstinline|autres|.
+\item Deuxième clause : ce n'est pas le cas (autre région, ou aucune
+  mémoire). On commence une nouvelle liste avec \lstinline|proposer|.
+\end{itemize}
+
+Par exemple, si l'on vient de voir les vins de Bourgogne et que l'on demande
+« d'autres vins de Bordeaux », le bot présente les premiers vins de
+Bordeaux.
+
+\pas{bornes/4.} Prépare les deux prix d'une question « entre X et Y ».
+\begin{itemize}
+\item \lstinline|number(X), number(Y)| vérifie que ce sont bien des nombres. Si
+  l'utilisateur écrit « entre dix et vingt », le prédicat échoue et la règle
+  n'est pas retenue.
+\item \lstinline|min| et \lstinline|max| remettent les prix dans l'ordre : « entre 35 et 20 »
+  est compris comme « entre 20 et 35 ».
+\end{itemize}
+
+\begin{lstlisting}[style=requete]
+?- bornes(35,20,Min,Max).
+Min = 20,
+Max = 35.
+
+?- bornes(vingt,35,Min,Max).
+false.
+\end{lstlisting}
+
+
+\newpage
+\section{Les règles}\label{sec:regles}
+
+\subsection{L'anatomie d'une règle}
+
+Toutes les règles ont la forme imposée par l'énoncé :
+
+\begin{lstlisting}[style=requete]
+regle_rep( mot-clef, numero, pattern, reponse ) :- condition.
+\end{lstlisting}
+
+Prenons la première règle du mot-clef \lstinline|bouche| :
+
+\extrait{grandgousier.pl, lignes 362 à 366}
+\begin{lstlisting}[style=fichier,firstnumber=362]
+regle_rep(bouche,1,
+  [ vin(Vin), bouche ],
+  Rep ) :-
+
+     rep_bouche(Vin,Rep).
+\end{lstlisting}
+
+
+\begin{center}
+\begin{tabular}{@{}llp{9cm}@{}}
+\toprule
+Partie & Valeur & Rôle \\
+\midrule
+mot-clef & \lstinline|bouche| & la règle n'est examinée que si ce mot-clef est dans la
+  question \\
+numéro & \lstinline|1| & distingue les règles d'un même mot-clef. Le moteur ne s'en
+  sert pas : c'est l'ordre dans le fichier qui compte. \\
+pattern & \lstinline|[vin(Vin),bouche]| & ce que la question doit contenir, dans cet
+  ordre \\
+réponse & \lstinline|Rep| & une variable, que la condition va remplir \\
+condition & \lstinline|rep_bouche(Vin,Rep)| & exécutée seulement si le pattern
+  correspond \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+La variable \lstinline|Vin| fait le lien : \lstinline|correspond| lui donne le vin trouvé dans
+la question, et la condition s'en sert pour chercher le texte.
+
+\pas{Une règle sans condition.} Certaines règles sont de simples faits, avec
+la réponse écrite directement :
+
+\extrait{grandgousier.pl, lignes 374 à 376}
+\begin{lstlisting}[style=fichier,firstnumber=374]
+regle_rep(bouche,3,
+  [ bouche ],
+  [ [de, quel, vin, souhaitez, vous, connaitre, la, bouche, '?'] ]).
+\end{lstlisting}
+
+
+Pour un fait, \lstinline|clause/2| donne \lstinline|Condition = true|, et \lstinline|call(true)| réussit
+toujours. Le moteur n'a donc pas besoin de traiter ce cas à part.
+
+\pas{Les règles « fourre-tout ».} Le pattern \lstinline|[bouche]| correspond à toute
+question qui contient le mot « bouche ». Une telle règle est toujours placée
+\emph{en dernier} pour son mot-clef : elle ne sert que si les règles plus
+précises n'ont pas convenu. Ici, le bot a compris qu'on parle de la bouche
+d'un vin, mais pas de quel vin : il le demande.
+
+\subsection{Vue d'ensemble des 28 règles}
+
+\begin{longtable}{@{}llp{4.1cm}p{6.3cm}@{}}
+\toprule
+Mot-clef & N\textsuperscript{o} & Pattern & Réponse \\
+\midrule
+\endhead
+autre & 1 & \lstinline|[autre,region(R)]| & suite ou début de la liste de cette région \\
+autre & 2 & \lstinline|[autre,entre,X,et,Y]| & suite ou début pour cette tranche de prix \\
+autre & 3 & \lstinline|[autre,appellation(A)]| & suite ou début pour cette appellation \\
+autre & 4 & \lstinline|[autre]| & suite de la dernière liste \\
+\midrule
+entre & 1 & \lstinline|[entre,X,et,Y]| & vins de cette tranche de prix \\
+\midrule
+bouche & 1 & \lstinline|[vin(V),bouche]| & la bouche du vin \\
+bouche & 2 & \lstinline|[bouche,vin(V)]| & la bouche du vin \\
+bouche & 3 & \lstinline|[bouche]| & « De quel vin\dots{} ? » \\
+\midrule
+nez & 1 & \lstinline|[nez,vin(V)]| & le nez du vin \\
+nez & 2 & \lstinline|[vin(V),nez]| & le nez du vin \\
+nez & 3 & \lstinline|[nez]| & « De quel vin\dots{} ? » \\
+\midrule
+prix & 1 & \lstinline|[prix,vin(V)]| & le prix du vin \\
+prix & 2 & \lstinline|[vin(V),prix]| & le prix du vin \\
+prix & 3 & \lstinline|[prix]| & « De quel vin\dots{} ? » \\
+\midrule
+plus & 1 & \lstinline|[plus,vin(V)]| & région et description du vin \\
+plus & 2 & \lstinline|[plus,appellation(A)]| & description de l'appellation \\
+decrivez & 1 & \lstinline|[decrivez,vin(V)]| & région et description du vin \\
+decrivez & 2 & \lstinline|[decrivez,appellation(A)]| & description de l'appellation \\
+\midrule
+plat & 1 & \lstinline|[plat(P)]| & le conseil pour ce plat \\
+cuisiner & 1 & \lstinline|[cuisiner]| & « pas encore de conseil pour ce plat » \\
+\midrule
+appellation & 1 & \lstinline|[appellation,appellation(A)]| & description de l'appellation \\
+appellation & 2 & \lstinline|[appellation,vin(V)]| & description de l'appellation du vin \\
+appellation & 3 & \lstinline|[appellation(A)]| & vins de cette appellation \\
+appellation & 4 & \lstinline|[appellation]| & « Quelle appellation\dots{} ? » \\
+\midrule
+region & 1 & \lstinline|[region(R)]| & vins de cette région \\
+\midrule
+vin & 1 & \lstinline|[vin(V)]| & ce vin, en une phrase \\
+vin & 2 & \lstinline|[vin]| & demande de précision \\
+conseillez & 1 & \lstinline|[conseillez]| & demande de précision \\
+\bottomrule
+\end{longtable}
+
+Les sections suivantes reprennent chaque groupe dans l'ordre du fichier.
+
+\subsection{« D'autres vins »}
+
+\extrait{grandgousier.pl, lignes 322 à 345}
+\begin{lstlisting}[style=fichier,firstnumber=322]
+regle_rep(autre,1,
+  [ autre, region(Region) ],
+  Rep ) :-
+
+     autres_selon(region(Region),Rep).
+
+regle_rep(autre,2,
+  [ autre, entre, X, et, Y ],
+  Rep ) :-
+
+     bornes(X,Y,Min,Max),
+     autres_selon(entre(Min,Max),Rep).
+
+regle_rep(autre,3,
+  [ autre, appellation(App) ],
+  Rep ) :-
+
+     autres_selon(appellation(App),Rep).
+
+regle_rep(autre,4,
+  [ autre ],
+  Rep ) :-
+
+     autres(Rep).
+\end{lstlisting}
+
+
+Le mot-clef est \lstinline|autre|, parce que \lstinline|simplifier| a transformé « autres » en
+\lstinline|autre|.
+
+\begin{itemize}
+\item \textbf{Règle 1} : « d'autres vins de Bourgogne ». Le critère
+  \lstinline|region(Region)| est passé à \lstinline|autres_selon|, qui donne la suite de la liste
+  ou en commence une nouvelle (section~\ref{sec:memoire}).
+\item \textbf{Règle 2} : « d'autres vins entre 10 et 20 EUR ». \lstinline|bornes|
+  vérifie et ordonne les deux prix, puis même principe.
+\item \textbf{Règle 3} : « d'autres Graves ».
+\item \textbf{Règle 4} : « En auriez-vous d'autres ? », sans précision. On
+  donne la suite de la dernière liste, quelle qu'elle soit.
+\end{itemize}
+
+L'ordre est important : la règle 4 accepterait aussi « d'autres vins de
+Bourgogne ». Elle vient donc après les trois règles précises.
+
+\subsection{Les vins entre deux prix}
+
+\extrait{grandgousier.pl, lignes 351 à 356}
+\begin{lstlisting}[style=fichier,firstnumber=351]
+regle_rep(entre,1,
+  [ entre, X, et, Y ],
+  Rep ) :-
+
+     bornes(X,Y,Min,Max),
+     proposer(entre(Min,Max),Rep).
+\end{lstlisting}
+
+
+Dans le pattern \lstinline|[entre,X,et,Y]|, \lstinline|X| et \lstinline|Y| sont des variables libres : elles
+prennent les mots qui suivent « entre » et « et ». La condition vérifie que
+ce sont des nombres (\lstinline|bornes|), puis demande les vins de cette tranche.
+
+Cette règle remplace celle du squelette (voir chapitre~\ref{ch:corrections}).
+
+\subsection{La bouche et le nez}
+
+\extrait{grandgousier.pl, lignes 362 à 383}
+\begin{lstlisting}[style=fichier,firstnumber=362]
+regle_rep(bouche,1,
+  [ vin(Vin), bouche ],
+  Rep ) :-
+
+     rep_bouche(Vin,Rep).
+
+regle_rep(bouche,2,
+  [ bouche, vin(Vin) ],
+  Rep ) :-
+
+     rep_bouche(Vin,Rep).
+
+regle_rep(bouche,3,
+  [ bouche ],
+  [ [de, quel, vin, souhaitez, vous, connaitre, la, bouche, '?'] ]).
+
+rep_bouche(Vin,Rep) :-
+   bouche(Vin,Rep), !.
+rep_bouche(Vin,[L1,L2]) :-
+   nom(Vin,Nom),
+   L1 = [desole, ',', mon, catalogue, ne, decrit, pas, la, bouche, du],
+   L2 = [Nom, '.'].
+\end{lstlisting}
+
+
+\begin{itemize}
+\item \textbf{Règle 1}, pattern \lstinline|[vin(Vin),bouche]| : le vin puis le mot
+  « bouche ». Exemple : « Que donne le Nuits-Saint-Georges en bouche ? »
+\item \textbf{Règle 2}, pattern \lstinline|[bouche,vin(Vin)]| : l'ordre inverse.
+  Exemple : « Et en bouche, que donne le Chambolle-Musigny ? »
+\item \textbf{Règle 3} : le mot « bouche » sans vin reconnu.
+\end{itemize}
+
+\pas{rep\_bouche/2.} Deux clauses :
+\begin{enumerate}
+\item si \texttt{vins.pl} contient un fait \lstinline|bouche| pour ce vin, c'est la
+  réponse. La coupure empêche d'essayer la clause suivante ;
+\item sinon, le bot explique que son catalogue ne décrit pas la bouche de ce
+  vin. \lstinline|nom(Vin,Nom)| va chercher le nom à afficher.
+\end{enumerate}
+
+Sans la deuxième clause, la condition échouerait, et le moteur passerait à la
+règle 3 : le bot demanderait « De quel vin\dots{} ? » alors que l'utilisateur
+vient de le dire.
+
+\begin{lstlisting}[style=requete]
+?- rep_bouche(nuits_saint_georges_2013,R).
+R = [ ['En bouche, la texture est d\'une belle epaisseur reunissant'],
+      ['toutes les qualites attendues : puissance, richesse, rondeur,'],
+      ['generosite et longueur.'] ].
+
+?- rep_bouche(saint_joseph_2014,R).
+R = [ [desole, ',', mon, catalogue, ne, decrit, pas, la, bouche, du],
+      ['Saint-Joseph 2014', '.'] ].
+\end{lstlisting}
+
+Les trois règles du mot-clef \lstinline|nez| et le prédicat \lstinline|rep_nez/2| sont
+construits exactement de la même façon :
+
+\extrait{grandgousier.pl, lignes 389 à 410}
+\begin{lstlisting}[style=fichier,firstnumber=389]
+regle_rep(nez,1,
+  [ nez, vin(Vin) ],
+  Rep ) :-
+
+     rep_nez(Vin,Rep).
+
+regle_rep(nez,2,
+  [ vin(Vin), nez ],
+  Rep ) :-
+
+     rep_nez(Vin,Rep).
+
+regle_rep(nez,3,
+  [ nez ],
+  [ [de, quel, vin, souhaitez, vous, connaitre, le, nez, '?'] ]).
+
+rep_nez(Vin,Rep) :-
+   nez(Vin,Rep), !.
+rep_nez(Vin,[L1,L2]) :-
+   nom(Vin,Nom),
+   L1 = [desole, ',', mon, catalogue, ne, decrit, pas, le, nez, du],
+   L2 = [Nom, '.'].
+\end{lstlisting}
+
+
+\subsection{Le prix d'un vin}
+
+\extrait{grandgousier.pl, lignes 416 à 436}
+\begin{lstlisting}[style=fichier,firstnumber=416]
+regle_rep(prix,1,
+  [ prix, vin(Vin) ],
+  Rep ) :-
+
+     rep_prix(Vin,Rep).
+
+regle_rep(prix,2,
+  [ vin(Vin), prix ],
+  Rep ) :-
+
+     rep_prix(Vin,Rep).
+
+regle_rep(prix,3,
+  [ prix ],
+  [ [de, quel, vin, souhaitez, vous, connaitre, le, prix, '?'] ]).
+
+rep_prix(Vin,[Ligne]) :-
+   le_nom(Vin,LeNom),
+   prix(Vin,Prix),
+   texte_prix(Prix,TexteP),
+   append(LeNom,[coute, TexteP, 'EUR', la, bouteille, '.'],Ligne).
+\end{lstlisting}
+
+
+Le mot-clef \lstinline|prix| vient du mot « prix », mais aussi de « combien » et de
+« coûte », grâce à \lstinline|simplifier|. Les trois règles suivent le modèle de la
+bouche : le vin après, le vin avant, pas de vin.
+
+\lstinline|rep_prix| fabrique une seule ligne : le nom avec son article (\lstinline|le_nom|),
+suivi de \lstinline|coute|, du prix mis en forme, et de la fin de la phrase.
+
+\begin{lstlisting}[style=requete]
+?- rep_prix(hermitage_2007,R).
+R = [ [le, 'Hermitage rouge 2007', coute, '33,98', 'EUR', la, bouteille, '.'] ].
+\end{lstlisting}
+
+À l'écran : « Le Hermitage rouge 2007 coute 33,98 EUR la bouteille. »
+
+\subsection{En dire plus}
+
+\extrait{grandgousier.pl, lignes 443 à 475}
+\begin{lstlisting}[style=fichier,firstnumber=443]
+regle_rep(plus,1,
+  [ plus, vin(Vin) ],
+  Rep ) :-
+
+     rep_description(Vin,Rep).
+
+regle_rep(plus,2,
+  [ plus, appellation(App) ],
+  Rep ) :-
+
+     rep_appellation(App,Rep).
+
+regle_rep(decrivez,1,
+  [ decrivez, vin(Vin) ],
+  Rep ) :-
+
+     rep_description(Vin,Rep).
+
+regle_rep(decrivez,2,
+  [ decrivez, appellation(App) ],
+  Rep ) :-
+
+     rep_appellation(App,Rep).
+
+% la reponse commence par la region du vin
+rep_description(Vin,[ [NomRegion,'.'] | Lignes ]) :-
+   description(Vin,Lignes), !,
+   region(Vin,Region),
+   nom_region(Region,NomRegion).
+rep_description(Vin,[L1,L2]) :-
+   nom(Vin,Nom),
+   L1 = [desole, ',', mon, catalogue, ne, donne, pas, de, description, du],
+   L2 = [Nom, '.'].
+\end{lstlisting}
+
+
+Deux mots-clefs mènent ici :
+\begin{itemize}
+\item \lstinline|plus|, pour « Pourriez-vous m'en dire \emph{plus} sur\dots{} » ;
+\item \lstinline|decrivez|, pour « Décrivez-moi », « Parlez-moi de », « Présentez-moi »
+  (réunis par \lstinline|simplifier|).
+\end{itemize}
+Chacun a une règle pour un vin et une règle pour une appellation.
+
+\pas{rep\_description/2.} Dans l'énoncé, la réponse commence par la région :
+« Bordeaux. Propriété du Nord du Haut-Médoc\dots{} ». La première clause
+construit donc \lstinline![[NomRegion,'.']|Lignes]! : une première ligne avec le nom de
+la région et un point, puis les lignes de la description. Elle utilise trois
+faits de \texttt{vins.pl} : \lstinline|description|, \lstinline|region| et \lstinline|nom_region|. La
+deuxième clause sert si un vin n'avait pas de description.
+
+Le mot-clef \lstinline|plus| n'a pas de règle fourre-tout. « Plus » est un mot courant
+(« le plus cher », « plus tard ») : s'il n'est pas suivi d'un vin ou d'une
+appellation, le moteur passe simplement au mot-clef suivant.
+
+\subsection{L'accord avec un plat}
+
+\extrait{grandgousier.pl, lignes 481 à 490}
+\begin{lstlisting}[style=fichier,firstnumber=481]
+regle_rep(plat,1,
+  [ plat(Plat) ],
+  Rep ) :-
+
+     accord(Plat,Rep).
+
+% le plat n'est pas dans la base
+regle_rep(cuisiner,1,
+  [ cuisiner ],
+  [ [desole, ',', je, n, '\'', ai, pas, encore, de, conseil, pour, ce, plat, '.'] ]).
+\end{lstlisting}
+
+
+\begin{itemize}
+\item \textbf{plat, règle 1} : la question contient un plat connu. La
+  condition \lstinline|accord(Plat,Rep)| va chercher le conseil dans \texttt{vins.pl}.
+  Le pattern ne contient que \lstinline|plat(Plat)| : peu importe le reste de la
+  phrase.
+\item \textbf{cuisiner, règle 1} : la question parle de cuisine (« cuisiner »,
+  « préparer », « manger », « servir »), mais aucun plat n'a été reconnu. Le
+  bot répond qu'il n'a pas encore de conseil pour ce plat.
+\end{itemize}
+
+\lstinline|plat| (9) est plus important que \lstinline|cuisiner| (8) : si le plat est connu, la
+première règle répond et la seconde n'est jamais examinée.
+
+\subsection{Les appellations}\label{sec:regles-appellation}
+
+\extrait{grandgousier.pl, lignes 497 à 527}
+\begin{lstlisting}[style=fichier,firstnumber=497]
+regle_rep(appellation,1,
+  [ appellation, appellation(App) ],
+  Rep ) :-
+
+     rep_appellation(App,Rep).
+
+% "Hermitage" est reconnu comme un vin : on retrouve son appellation
+regle_rep(appellation,2,
+  [ appellation, vin(Vin) ],
+  Rep ) :-
+
+     appellation(Vin,App),
+     rep_appellation(App,Rep).
+
+% le nom d'une appellation seul : on propose ses vins
+regle_rep(appellation,3,
+  [ appellation(App) ],
+  Rep ) :-
+
+     proposer(appellation(App),Rep).
+
+regle_rep(appellation,4,
+  [ appellation ],
+  [ [quelle, appellation, vous, interesse, '?'] ]).
+
+rep_appellation(App,Rep) :-
+   description_appellation(App,Rep), !.
+rep_appellation(App,[L1,L2]) :-
+   nom_appellation(App,Nom),
+   L1 = [desole, ',', je, n, '\'', ai, pas, de, description, de, l, '\'', appellation],
+   L2 = [Nom, '.'].
+\end{lstlisting}
+
+
+Le mot-clef \lstinline|appellation| peut venir du \emph{mot} « appellation » ou d'un
+\emph{nom} d'appellation reconnu. Les quatre règles distinguent les cas.
+
+\begin{itemize}
+\item \textbf{Règle 1}, \lstinline|[appellation,appellation(App)]| : le mot, suivi d'un
+  nom. « Que recouvre l'\emph{appellation} \emph{Haut-Médoc} ? » On donne la
+  description.
+\item \textbf{Règle 2}, \lstinline|[appellation,vin(Vin)]| : le mot, suivi d'un nom que
+  \lstinline|uniformiser| a pris pour un vin. C'est le cas de « l'appellation
+  Hermitage », puisque « Hermitage » est aussi un alias de vin. La condition
+  retrouve l'appellation du vin avec le fait \lstinline|appellation(Vin,App)|, puis
+  donne sa description.
+\item \textbf{Règle 3}, \lstinline|[appellation(App)]| : un nom d'appellation seul,
+  sans le mot. « Vous auriez un \emph{Graves} ? » L'utilisateur cherche un
+  vin : on propose ceux de l'appellation.
+\item \textbf{Règle 4}, \lstinline|[appellation]| : le mot seul. Le bot demande
+  laquelle.
+\end{itemize}
+
+L'ordre fait le tri : « Que recouvre l'appellation Haut-Médoc ? » contient
+aussi \lstinline|appellation(haut_medoc)| et conviendrait à la règle 3. Mais la règle 1
+est essayée d'abord.
+
+Attention à ne pas confondre, dans la règle 2, le \emph{terme}
+\lstinline|appellation(App)| à un argument (un élément de la question) et le
+\emph{fait} \lstinline|appellation(Vin,App)| à deux arguments (dans \texttt{vins.pl}).
+Pour Prolog, ce sont deux choses sans rapport.
+
+\pas{rep\_appellation/2.} Même construction que \lstinline|rep_bouche| : la description
+si elle existe, un message d'excuse sinon.
+
+\subsection{Les vins d'une région}
+
+\extrait{grandgousier.pl, lignes 533 à 537}
+\begin{lstlisting}[style=fichier,firstnumber=533]
+regle_rep(region,1,
+  [ region(Region) ],
+  Rep ) :-
+
+     proposer(region(Region),Rep).
+\end{lstlisting}
+
+
+C'est la règle de la toute première question de l'énoncé. Son pattern ne
+contient que \lstinline|region(Region)| : dès qu'un nom de région est reconnu, le bot
+propose les vins de cette région. Les mots « vins » et « conseillez » ne sont
+pas nécessaires.
+
+\subsection{Un vin seul, et les demandes sans critère}
+
+\extrait{grandgousier.pl, lignes 543 à 567}
+\begin{lstlisting}[style=fichier,firstnumber=543]
+regle_rep(vin,1,
+  [ vin(Vin) ],
+  Rep ) :-
+
+     phrase_vin(Vin,Rep).
+
+% ----------------------------------------------------------------%
+% Une demande de conseil sans critere
+%   Ex : Quel vin me conseillez-vous ?
+
+regle_rep(vin,2,
+  [ vin ],
+  Rep ) :-
+
+     rep_precisez(Rep).
+
+regle_rep(conseillez,1,
+  [ conseillez ],
+  Rep ) :-
+
+     rep_precisez(Rep).
+
+rep_precisez([L1,L2]) :-
+   L1 = [pour, vous, conseiller, un, vin, ',', 'dites-moi', une, region, ','],
+   L2 = [une, tranche, de, prix, ou, le, plat, que, vous, cuisinez, '.'].
+\end{lstlisting}
+
+
+\begin{itemize}
+\item \textbf{vin, règle 1}, \lstinline|[vin(Vin)]| : un nom de vin, sans mot-clef plus
+  important. « Auriez-vous du Saint-Joseph ? » Le bot le propose en une
+  phrase.
+\item \textbf{vin, règle 2}, \lstinline|[vin]| : le mot « vin » sans rien d'exploitable.
+  « Quel vin me conseillez-vous ? »
+\item \textbf{conseillez, règle 1} : même situation, sans le mot « vin ».
+\end{itemize}
+
+Les deux dernières règles donnent la même réponse, \lstinline|rep_precisez| : le bot
+demande une région, une tranche de prix ou un plat.
+
+Dans la règle 1, le pattern \lstinline|vin(Vin)| est un terme. Il ne s'unifie pas avec
+le simple mot \lstinline|vin| : « Quel vin\dots{} » ne peut donc pas déclencher cette
+règle.
+
+
+\newpage
+\section{La lecture de la question}\label{sec:lecture}
+
+Cette partie vient du squelette. Elle est construite autour du prédicat
+\lstinline|read_atomics/1| de M.~Covington, cité dans l'énoncé. Son rôle : transformer
+la ligne tapée au clavier en liste de mots.
+
+\begin{lstlisting}[style=requete]
+Vous : Quel nez présente le Chambolle-Musigny ?
+
+devient   [quel, nez, presente, le, chambolle, musigny]
+\end{lstlisting}
+
+Quatre corrections ont été faites dans cette partie (numéros 2 à 5). Elles
+sont signalées ici et détaillées au chapitre~\ref{ch:corrections}.
+
+Dans les commentaires de Covington, \lstinline|+| devant un argument veut dire « donné
+en entrée », \lstinline|-| « rendu en sortie », et \lstinline|?| « l'un ou l'autre ».
+
+\subsection{Vue d'ensemble : read\_atomics/1}
+
+\extrait{grandgousier.pl, ligne 581}
+\begin{lstlisting}[style=fichier,firstnumber=581]
+lire_question(LMots) :- read_atomics(LMots).
+\end{lstlisting}
+
+\extrait{grandgousier.pl, lignes 790 à 793}
+\begin{lstlisting}[style=fichier,firstnumber=790]
+read_atomics(ListOfAtomics) :-
+    read_lc_string(String),
+    clean_string(String,Cleanstring),
+    extract_atomics(Cleanstring,ListOfAtomics).
+\end{lstlisting}
+
+
+\lstinline|lire_question| ne fait qu'appeler \lstinline|read_atomics|, qui travaille en trois
+temps :
+
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}llp{8.3cm}@{}}
+\toprule
+ & Prédicat & Résultat pour « Quel nez présente le Chambolle-Musigny ? » \\
+\midrule
+1 & \lstinline|read_lc_string| & les codes des caractères de
+  \texttt{quel nez presente le chambolle-musigny ?} (minuscules, sans accent) \\
+2 & \lstinline|clean_string| & les codes de
+  \texttt{quel nez presente le chambolle musigny} suivis de deux espaces
+  (la ponctuation est devenue des espaces) \\
+3 & \lstinline|extract_atomics| & \lstinline|[quel,nez,presente,le,chambolle,musigny]| \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\pas{Les codes de caractères.} Pour l'ordinateur, chaque caractère est un
+nombre. Tout ce chapitre manipule des listes de ces nombres. Les repères
+utiles :
+
+\begin{center}
+\begin{tabular}{@{}ll@{\qquad\qquad}ll@{}}
+\toprule
+Caractères & Codes & Caractères & Codes \\
+\midrule
+A à Z & 65 à 90 & espace & 32 \\
+a à z & 97 à 122 & fin de ligne & 10 \\
+0 à 9 & 48 à 57 & point & 46 \\
+é & 233 & fin de fichier & $-1$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Une majuscule et sa minuscule sont toujours séparées de 32 : \lstinline|A| vaut 65 et
+\lstinline|a| vaut 97.
+
+\subsection{my\_char\_type/2 : les familles de caractères}
+
+\extrait{grandgousier.pl, lignes 590 à 600}
+\begin{lstlisting}[style=fichier,firstnumber=590]
+my_char_type(46,period) :- !.
+my_char_type(X,alphanumeric) :- X >= 65, X =< 90, !.
+% CORRECTION 2 : la borne est 122 (z) et non 123
+my_char_type(X,alphanumeric) :- X >= 97, X =< 122, !.
+my_char_type(X,alphanumeric) :- X >= 48, X =< 57, !.
+my_char_type(X,whitespace) :- X =< 32, !.
+my_char_type(X,punctuation) :- X >= 33, X =< 47, !.
+my_char_type(X,punctuation) :- X >= 58, X =< 64, !.
+my_char_type(X,punctuation) :- X >= 91, X =< 96, !.
+my_char_type(X,punctuation) :- X >= 123, X =< 126, !.
+my_char_type(_,special).
+\end{lstlisting}
+
+
+\lstinline|my_char_type(Code,Type)| range chaque caractère dans une famille.
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Famille & Codes & Caractères \\
+\midrule
+\lstinline|alphanumeric| & 65--90, 97--122, 48--57 & lettres et chiffres \\
+\lstinline|whitespace| & 32 et moins & espace, tabulation, fin de ligne \\
+\lstinline|punctuation| & 33--47, 58--64, 91--96, 123--126 &
+  \texttt{! " ' ( ) , - . / : ; ? [ ] \{ \}} \dots \\
+\lstinline|special| & tout le reste & lettres accentuées, symboles \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Chaque clause se termine par une coupure : dès qu'une famille convient, on
+ne cherche pas plus loin. La dernière clause, sans test, attrape tout ce qui
+reste.
+
+\pas{Correction 2.} À la ligne 593, le
+squelette écrivait \lstinline|X =< 123|. Le code 123 est l'accolade \lstinline|{|, qui était donc
+prise pour une lettre.
+
+\pas{Le cas du point.} La première clause donne au point (code 46) une
+famille à lui, \lstinline|period|. Mais \lstinline|clean_string| pose la question autrement : il
+demande « le code 46 est-il de type \lstinline|punctuation| ? ». La première clause ne
+convient pas (\lstinline|period| n'est pas \lstinline|punctuation|), Prolog continue, et la
+clause des codes 33 à 47 répond oui. Dans notre programme, le point est donc
+traité comme les autres signes de ponctuation.
+
+\subsection{lower\_case/2 : les minuscules}
+
+\extrait{grandgousier.pl, lignes 608 à 613}
+\begin{lstlisting}[style=fichier,firstnumber=608]
+lower_case(X,Y) :-
+    X >= 65,
+    X =< 90,
+    Y is X + 32, !.
+
+lower_case(X,X).
+\end{lstlisting}
+
+
+Si le code est celui d'une majuscule (65 à 90), on ajoute 32 pour obtenir la
+minuscule. Sinon (deuxième clause), le code est inchangé.
+\lstinline|lower_case(81,Y)| donne \lstinline|Y = 113| : « Q » devient « q ».
+
+\subsection{read\_lc\_string/1 : lire la ligne}
+
+\extrait{grandgousier.pl, lignes 621 à 633}
+\begin{lstlisting}[style=fichier,firstnumber=621]
+% CORRECTION 3 : les lettres accentuees perdent leur accent (sans_accent/2)
+read_lc_string(String) :-
+    get0(FirstChar),
+    lower_case(FirstChar,LChar),
+    sans_accent(LChar,NChar),
+    read_lc_string_aux(NChar,String).
+
+read_lc_string_aux(10,[]) :- !.  % end of line
+
+% CORRECTION 4 : la fin de fichier est traitee comme le mot "fin"
+read_lc_string_aux(-1,[32,102,105,110]) :- !.  % end of file : " fin"
+
+read_lc_string_aux(LChar,[LChar|Rest]) :- read_lc_string(Rest).
+\end{lstlisting}
+
+
+\lstinline|read_lc_string(String)| lit les caractères un par un jusqu'à la fin de la
+ligne. Deux prédicats s'appellent l'un l'autre :
+
+\begin{itemize}
+\item \lstinline|read_lc_string| lit \emph{un} caractère avec \lstinline|get0|, le met en
+  minuscule (\lstinline|lower_case|), lui retire son accent (\lstinline|sans_accent|), puis passe
+  le code obtenu à \lstinline|read_lc_string_aux| ;
+\item \lstinline|read_lc_string_aux| décide quoi faire de ce code :
+  \begin{itemize}
+  \item code 10 (fin de ligne) : la lecture est finie, la liste se termine ;
+  \item code $-1$ (fin de fichier) : voir la correction 4 ci-dessous ;
+  \item autre code : on le garde, et on rappelle \lstinline|read_lc_string| pour lire
+    la suite.
+  \end{itemize}
+\end{itemize}
+
+\pas{Déroulé} quand l'utilisateur tape \lstinline|Fin.| puis Entrée :
+
+\begin{center}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Caractère lu & \lstinline|get0| & \lstinline|lower_case| & \lstinline|sans_accent| & Décision \\
+\midrule
+F & 70 & 102 & 102 & gardé \\
+i & 105 & 105 & 105 & gardé \\
+n & 110 & 110 & 110 & gardé \\
+. & 46 & 46 & 46 & gardé \\
+(Entrée) & 10 & 10 & 10 & fin \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Résultat : \lstinline|String = [102,105,110,46]|, les codes de \texttt{fin.}
+
+\pas{Correction 3 : les accents.} La ligne \lstinline|sans_accent(LChar,NChar)| a été
+ajoutée. Sans elle, le « é » de « présente » (code 233) restait dans la
+liste. N'étant pas une lettre pour \lstinline|my_char_type|, il coupait le mot en
+trois.
+
+\pas{Correction 4 : la fin de fichier.} Quand les questions viennent d'un
+fichier (commande \lstinline|swipl grandgousier.pl < dialogue_enonce.txt|) et que
+celui-ci est terminé, \lstinline|get0| rend $-1$. Le squelette rendait alors une liste
+vide, et le programme tournait sans fin. La clause rend maintenant
+\lstinline|[32,102,105,110]|, c'est-à-dire les codes de \texttt{" fin"} : tout se
+passe comme si l'utilisateur avait tapé « fin ».
+
+\subsection{sans\_accent/2}
+
+\extrait{grandgousier.pl, lignes 637 à 646}
+\begin{lstlisting}[style=fichier,firstnumber=637]
+% sans_accent(+C,?N)
+%   N est le code de la lettre C sans son accent. Sinon N=C.
+%   (ajoute pour la CORRECTION 3)
+
+sans_accent(224,97)  :- !.   % a accent grave
+sans_accent(226,97)  :- !.   % a accent circonflexe
+sans_accent(228,97)  :- !.   % a trema
+sans_accent(231,99)  :- !.   % c cedille
+sans_accent(232,101) :- !.   % e accent grave
+sans_accent(233,101) :- !.   % e accent aigu
+\end{lstlisting}
+
+\begin{lstlisting}[style=fichier,numbers=none]
+   ...
+\end{lstlisting}
+\extrait{grandgousier.pl, lignes 670 à 671}
+\begin{lstlisting}[style=fichier,firstnumber=670]
+sans_accent(220,117) :- !.   % U trema
+sans_accent(X,X).
+\end{lstlisting}
+
+
+C'est une simple table de correspondance : 30 lignes de la forme
+\lstinline|sans_accent(Code_accentue,Code_sans_accent)|, puis une dernière clause qui
+laisse les autres codes inchangés. Par exemple \lstinline|sans_accent(233,101)| : « é »
+(233) devient « e » (101).
+
+La table contient les minuscules (à, â, ä, ç, è, é, ê, ë, î, ï, ô, ö, ù, û,
+ü) et les majuscules correspondantes. Les majuscules accentuées y figurent
+parce que \lstinline|lower_case| ne connaît que A à Z : un « É » arrive ici inchangé.
+Il est directement converti en « e ».
+
+Ce prédicat a été ajouté pour la correction 3. Il suppose que le terminal
+envoie les caractères en UTF-8, ce qui est le cas par défaut sous Ubuntu.
+
+\subsection{clean\_string/2 : la ponctuation}
+
+\extrait{grandgousier.pl, lignes 771 à 782}
+\begin{lstlisting}[style=fichier,firstnumber=771]
+% clean_string(+String,-Cleanstring)
+%  replaces all punctuation characters of String by a space
+%
+% CORRECTION 5 : la ponctuation est remplacee par un espace au lieu
+% d'etre supprimee
+
+clean_string([],[]).
+clean_string([C|Chars],[32|L]) :-
+    my_char_type(C,punctuation), !,
+    clean_string(Chars,L).
+clean_string([C|Chars],[C|L]) :-
+    clean_string(Chars,L).
+\end{lstlisting}
+
+
+\lstinline|clean_string| recopie la liste de codes en remplaçant chaque signe de
+ponctuation par un espace (code 32).
+
+\begin{enumerate}
+\item La liste vide reste vide.
+\item Si le premier code \lstinline|C| est une ponctuation, on écrit 32 à sa place.
+\item Sinon, on recopie \lstinline|C|.
+\end{enumerate}
+
+\begin{lstlisting}[style=requete]
+que donne le nuits-saint-georges ?     devient
+que donne le nuits saint georges
+\end{lstlisting}
+
+\pas{Correction 5.} Dans le squelette, la ponctuation était \emph{supprimée}.
+« Nuits-Saint-Georges » devenait le mot unique \lstinline|nuitssaintgeorges|, et
+« d'autres » devenait \lstinline|dautres|. En mettant un espace, on obtient les mots
+séparés \lstinline|nuits|, \lstinline|saint|, \lstinline|georges| et \lstinline|d|, \lstinline|autres|.
+
+\subsection{extract\_atomics/2 : découper en mots}
+
+\extrait{grandgousier.pl, lignes 758 à 767}
+\begin{lstlisting}[style=fichier,firstnumber=758]
+extract_atomics(String,ListOfAtomics) :-
+    remove_initial_blanks(String,NewString),
+    extract_atomics_aux(NewString,ListOfAtomics).
+
+extract_atomics_aux([C|Chars],[A|Atomics]) :-
+    extract_word([C|Chars],Rest,Word),
+    string_to_atomic(Word,A),       % <- this is the only change
+    extract_atomics(Rest,Atomics).
+
+extract_atomics_aux([],[]).
+\end{lstlisting}
+
+
+\lstinline|extract_atomics(String,Liste)| transforme la liste de codes en liste de
+mots.
+
+\begin{enumerate}
+\item \lstinline|remove_initial_blanks| retire les espaces du début.
+\item S'il reste quelque chose, \lstinline|extract_word| détache le premier mot
+  (encore sous forme de codes), \lstinline|string_to_atomic| le convertit en atome ou
+  en nombre, et on recommence avec la suite.
+\item S'il ne reste rien, la liste de mots est terminée.
+\end{enumerate}
+
+Les prédicats utilisés sont les suivants.
+
+\pas{remove\_initial\_blanks/2.}
+
+\extrait{grandgousier.pl, lignes 700 à 704}
+\begin{lstlisting}[style=fichier,firstnumber=700]
+remove_initial_blanks([C|Chars],Result) :-
+    my_char_type(C,whitespace), !,
+    remove_initial_blanks(Chars,Result).
+
+remove_initial_blanks(X,X).   % if previous clause did not succeed.
+\end{lstlisting}
+
+
+Tant que le premier code est un espace, on le retire. Dès que ce n'est plus
+le cas, la deuxième clause rend la liste telle quelle.
+
+\pas{extract\_word/3.}
+
+\extrait{grandgousier.pl, lignes 681 à 692}
+\begin{lstlisting}[style=fichier,firstnumber=681]
+extract_word([C|Chars],Rest,[C|RestOfWord]) :-
+    my_char_type(C,Type),
+    extract_word_aux(Type,Chars,Rest,RestOfWord).
+
+extract_word_aux(special,Rest,Rest,[]) :- !.
+   % if Char is special, don't read more chars.
+
+extract_word_aux(Type,[C|Chars],Rest,[C|RestOfWord]) :-
+    my_char_type(C,Type), !,
+    extract_word_aux(Type,Chars,Rest,RestOfWord).
+
+extract_word_aux(_,Rest,Rest,[]).   % if previous clause did not succeed.
+\end{lstlisting}
+
+
+\lstinline|extract_word(String,Rest,Word)| détache le premier mot. L'idée : un mot est
+une suite de caractères \emph{de la même famille}.
+
+\begin{itemize}
+\item \lstinline|extract_word| prend le premier code \lstinline|C|, regarde sa famille (\lstinline|Type|),
+  et laisse \lstinline|extract_word_aux| ramasser la suite.
+\item \lstinline|extract_word_aux|, première clause : un caractère \lstinline|special| forme un
+  mot à lui tout seul.
+\item Deuxième clause : si le code suivant est de la même famille, il fait
+  partie du mot et on continue.
+\item Troisième clause : sinon, le mot est fini. \lstinline|Rest| est ce qui n'a pas
+  été consommé.
+\end{itemize}
+
+Les lettres et les chiffres sont dans la même famille (\lstinline|alphanumeric|).
+« 1er » est donc un seul mot, et « 35EUR » écrit sans espace aussi : il vaut
+mieux écrire « 35 EUR ».
+
+\begin{lstlisting}[style=requete]
+Codes de "abc 12 x"  :  Word = codes de "abc",  Rest = codes de " 12 x"
+\end{lstlisting}
+
+\pas{string\_to\_atomic/2 et les nombres.}
+
+\extrait{grandgousier.pl, lignes 712 à 749}
+\begin{lstlisting}[style=fichier,firstnumber=712]
+digit_value(48,0).
+digit_value(49,1).
+digit_value(50,2).
+digit_value(51,3).
+digit_value(52,4).
+digit_value(53,5).
+digit_value(54,6).
+digit_value(55,7).
+digit_value(56,8).
+digit_value(57,9).
+
+
+/*****************************************************************************/
+% string_to_number(+S,-N)
+%  Converts string S to the number that it
+%  represents, e.g., "234" to 234.
+%  Fails if S does not represent a nonnegative integer.
+
+string_to_number(S,N) :-
+    string_to_number_aux(S,0,N).
+
+string_to_number_aux([D|Digits],ValueSoFar,Result) :-
+    digit_value(D,V),
+    NewValueSoFar is 10*ValueSoFar + V,
+    string_to_number_aux(Digits,NewValueSoFar,Result).
+
+string_to_number_aux([],Result,Result).
+
+
+/*****************************************************************************/
+% string_to_atomic(+String,-Atomic)
+%  Converts String into the atom or number of
+%  which it is the written representation.
+
+string_to_atomic([C|Chars],Number) :-
+    string_to_number([C|Chars],Number), !.
+
+string_to_atomic(String,Atom) :- name(Atom,String).
+\end{lstlisting}
+
+
+Un mot fait uniquement de chiffres doit devenir un \textbf{nombre}, pour
+pouvoir comparer des prix.
+
+\begin{itemize}
+\item \lstinline|digit_value(Code,Valeur)| donne la valeur d'un chiffre : le code 50
+  est le chiffre 2.
+\item \lstinline|string_to_number(S,N)| calcule le nombre chiffre par chiffre. On part
+  de 0 ; à chaque chiffre, on multiplie par 10 et on ajoute sa valeur. Pour
+  les codes de « 20 » : $0 \rightarrow 10 \times 0 + 2 = 2 \rightarrow
+  10 \times 2 + 0 = 20$. Si un caractère n'est pas un chiffre, \lstinline|digit_value|
+  échoue et tout le prédicat échoue.
+\item \lstinline|string_to_atomic| essaie d'abord d'en faire un nombre. Si cela
+  échoue, la deuxième clause en fait un atome avec \lstinline|name/2|.
+\end{itemize}
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Mot (en codes) & Résultat & Nature \\
+\midrule
+\texttt{20} & \lstinline|20| & nombre \\
+\texttt{eur} & \lstinline|eur| & atome \\
+\texttt{35eur} & \lstinline|'35eur'| & atome (ce n'est pas un nombre) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\pas{Déroulé complet} pour la ligne « Fin. » : après \lstinline|clean_string|, les
+codes sont ceux de \texttt{fin} suivi d'un espace.
+\begin{enumerate}
+\item \lstinline|remove_initial_blanks| : rien à retirer.
+\item \lstinline|extract_word| détache les codes de \texttt{fin} ; il reste un espace.
+\item \lstinline|string_to_atomic| : ce n'est pas un nombre, on obtient l'atome \lstinline|fin|.
+\item On recommence avec l'espace restant : \lstinline|remove_initial_blanks| le
+  retire, il ne reste rien, la liste se termine.
+\end{enumerate}
+Résultat : \lstinline|[fin]|.
+
+\pas{Une limite.} Une virgule est une ponctuation, donc « 9,50 » devient les
+deux nombres \lstinline|9| et \lstinline|50|. Le bot ne comprend que les prix entiers dans les
+questions.
+
+
+\newpage
+\section{L'écriture de la réponse}\label{sec:ecriture}
+
+Cette partie vient aussi du squelette. \lstinline|ecrire_reponse/1| reçoit la liste de
+lignes produite par \lstinline|produire_reponse| et l'affiche, en ajoutant les espaces
+et les majuscules. Trois corrections y ont été faites (numéros 6 à 8).
+
+\subsection{ecrire\_reponse, ecrire\_li\_reponse et ecrire\_ligne}
+
+\extrait{grandgousier.pl, lignes 803 à 831}
+\begin{lstlisting}[style=fichier,firstnumber=803]
+ecrire_reponse(L) :-
+   nl, write('GGS :'),
+   ecrire_li_reponse(L,1,1).
+
+% ecrire_li_reponse(Ll,M,E)
+% input : Ll, liste de listes de mots (tout en minuscules)
+%         M, indique si le premier caractere du premier mot de
+%            la premiere ligne doit etre mis en majuscule (1 si oui, 0 si non)
+%         E, indique le nombre d'espaces avant ce premier mot
+
+ecrire_li_reponse([],_,_) :-
+    nl.
+
+ecrire_li_reponse([Li|Lls],Mi,Ei) :-
+   ecrire_ligne(Li,Mi,Ei,Mf),
+   ecrire_li_reponse(Lls,Mf,2).
+
+% ecrire_ligne(Li,Mi,Ei,Mf)
+% input : Li, liste de mots a ecrire
+%         Mi, Ei booleens tels que decrits ci-dessus
+% output : Mf, booleen tel que decrit ci-dessus a appliquer
+%          a la ligne suivante, si elle existe
+
+ecrire_ligne([],M,_,M) :-
+   nl.
+
+ecrire_ligne([M|L],Mi,Ei,Mf) :-
+   ecrire_mot(M,Mi,Maux,Ei,Eaux),
+   ecrire_ligne(L,Maux,Eaux,Mf).
+\end{lstlisting}
+
+
+Deux informations voyagent d'un mot au suivant pendant l'écriture :
+\begin{itemize}
+\item \textbf{M} : le prochain mot doit-il prendre une majuscule ? (1 = oui,
+  0 = non) ;
+\item \textbf{E} : combien d'espaces faut-il écrire avant le prochain mot ?
+\end{itemize}
+
+\pas{ecrire\_reponse/1} passe à la ligne, écrit \lstinline|GGS :|, puis lance
+l'écriture avec \lstinline|M = 1| (la réponse commence par une majuscule) et \lstinline|E = 1|
+(un espace après les deux-points).
+
+\pas{ecrire\_li\_reponse/3} écrit les lignes une par une. Après chaque ligne,
+il continue avec \lstinline|Mf|, la valeur de M en fin de ligne (une phrase peut se
+poursuivre sur la ligne suivante), et avec \lstinline|E = 2| : toutes les lignes après
+la première commencent par deux espaces. Quand il n'y a plus de ligne, il
+passe à la ligne.
+
+\pas{ecrire\_ligne/4} écrit les mots d'une ligne un par un avec \lstinline|ecrire_mot|.
+Les valeurs de M et E rendues par un mot (\lstinline|Maux|, \lstinline|Eaux|) sont transmises au
+mot suivant. En fin de ligne (liste vide), il passe à la ligne et rend la
+valeur finale de M.
+
+\subsection{ecrire\_mot/5}
+
+\extrait{grandgousier.pl, lignes 840 à 859}
+\begin{lstlisting}[style=fichier,firstnumber=840]
+% CORRECTION 6 : un seul espace apres le point
+ecrire_mot('.',_,1,_,1) :-
+   write('.'), !.
+ecrire_mot('\'',X,X,_,0) :-
+   write('\''), !.
+% CORRECTION 7 : pas d'espace avant la virgule
+ecrire_mot(',',X,X,_,1) :-
+   write(','), !.
+% CORRECTION 8 : la majuscule n'est appliquee qu'aux lettres de a a z
+ecrire_mot(M,1,0,E,1) :-
+   name(M,[C|L]),
+   C >= 97, C =< 122, !,
+   D is C - 32,
+   name(N,[D|L]),
+   espace(E), write(N).
+ecrire_mot(M,_,0,E,1) :-
+   espace(E), write(M).
+
+espace(0).
+espace(N) :- N>0, Nn is N-1, write(' '), espace(Nn).
+\end{lstlisting}
+
+
+\lstinline|ecrire_mot(Mot,M1,M2,E1,E2)| écrit un mot. \lstinline|M1| et \lstinline|E1| sont les valeurs
+reçues ; \lstinline|M2| et \lstinline|E2| sont celles transmises au mot suivant.
+
+\begin{center}
+\begin{tabular}{@{}llp{4.7cm}ll@{}}
+\toprule
+Clause & Mot & Ce qui est écrit & \lstinline|M2| & \lstinline|E2| \\
+\midrule
+1 & \lstinline|'.'| & le point, sans espace avant & 1 & 1 \\
+2 & \lstinline|'\''| & l'apostrophe, sans espace avant & inchangé & 0 \\
+3 & \lstinline|','| & la virgule, sans espace avant & inchangé & 1 \\
+4 & mot en minuscule, avec \lstinline|M1 = 1| & les espaces, puis le mot avec une
+  majuscule & 0 & 1 \\
+5 & tout autre cas & les espaces, puis le mot tel quel & 0 & 1 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+\item \textbf{Clause 1} : après un point, le mot suivant prend une majuscule
+  (\lstinline|M2 = 1|).
+\item \textbf{Clause 2} : après une apostrophe, pas d'espace (\lstinline|E2 = 0|).
+  C'est ce qui permet d'écrire « m'avoir » à partir de \lstinline|m, '\'', avoir|.
+\item \textbf{Clause 4} : \lstinline!name(M,[C|L])! donne les codes du mot ; \lstinline|C| est le
+  code de sa première lettre. Si c'est une minuscule (97 à 122), on lui
+  retire 32 pour obtenir la majuscule, on reforme le mot avec \lstinline|name| et on
+  l'écrit.
+\item \textbf{Clause 5} : sert quand il ne faut pas de majuscule, ou quand le
+  mot ne commence pas par une minuscule (un nom propre comme
+  \lstinline|'Bordeaux'|, un tiret, une parenthèse).
+\end{itemize}
+
+\lstinline|espace(N)| écrit \lstinline|N| espaces : zéro espace ne fait rien, sinon on en écrit
+un et on recommence avec \lstinline|N-1|.
+
+\pas{Les corrections 6, 7 et 8} concernent les clauses 1, 3 et 4 : un double
+espace après le point, un espace avant la virgule, et une majuscule appliquée
+à des caractères qui n'étaient pas des minuscules. Elles sont détaillées au
+chapitre~\ref{ch:corrections}.
+
+\subsection{Un exemple suivi mot par mot}
+
+\begin{lstlisting}[style=requete]
+?- ecrire_reponse([ [oui, '.', je, dispose, aussi, de],
+                    ['-', 'Hermitage rouge 2007', ','],
+                    ['  un grand vin (33,98 EUR la bouteille)'] ]).
+
+GGS : Oui. Je dispose aussi de
+  - Hermitage rouge 2007,
+    un grand vin (33,98 EUR la bouteille)
+\end{lstlisting}
+
+\begin{center}
+\begin{tabular}{@{}lllllll@{}}
+\toprule
+Ligne & Mot & \lstinline|M1| & \lstinline|E1| & Clause & Écrit & \lstinline|M2|, \lstinline|E2| \\
+\midrule
+1 & \lstinline|oui| & 1 & 1 & 4 & \texttt{\textvisiblespace Oui} & 0, 1 \\
+  & \lstinline|'.'| & 0 & 1 & 1 & \texttt{.} & 1, 1 \\
+  & \lstinline|je| & 1 & 1 & 4 & \texttt{\textvisiblespace Je} & 0, 1 \\
+  & \lstinline|dispose| & 0 & 1 & 5 & \texttt{\textvisiblespace dispose} & 0, 1 \\
+  & \lstinline|aussi| & 0 & 1 & 5 & \texttt{\textvisiblespace aussi} & 0, 1 \\
+  & \lstinline|de| & 0 & 1 & 5 & \texttt{\textvisiblespace de} & 0, 1 \\
+\midrule
+2 & \lstinline|'-'| & 0 & 2 & 5 & \texttt{\textvisiblespace\textvisiblespace -} & 0, 1 \\
+  & \lstinline|'Hermitage rouge 2007'| & 0 & 1 & 5 & \texttt{\textvisiblespace Hermitage rouge 2007} & 0, 1 \\
+  & \lstinline|','| & 0 & 1 & 3 & \texttt{,} & 0, 1 \\
+\midrule
+3 & \lstinline|'  un grand vin (...)'| & 0 & 2 & 5 & deux espaces, puis l'atome & 0, 1 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+(Le signe \texttt{\textvisiblespace} représente un espace.)
+
+À la ligne 3, l'atome commence lui-même par deux espaces. Avec les deux
+espaces de début de ligne, le texte est décalé de quatre caractères : il
+s'aligne sous le nom du vin.
+
+
+\section{La fin du dialogue et la boucle principale}
+
+\subsection{fin/1}
+
+\extrait{grandgousier.pl, lignes 868 à 869}
+\begin{lstlisting}[style=fichier,firstnumber=868]
+% CORRECTION 9 : le dialogue s'arrete si la question est exactement "fin"
+fin(L) :- L == [fin].
+\end{lstlisting}
+
+
+\lstinline|fin(L)| réussit si la liste de mots est exactement \lstinline|[fin]|. L'utilisateur
+peut taper « Fin. », « fin » ou « FIN » : la lecture donne \lstinline|[fin]| dans les
+trois cas.
+
+\pas{Correction 9.} Le squelette testait \lstinline|member(fin,L)| : le dialogue
+s'arrêtait dès que le mot « fin » apparaissait quelque part, par exemple
+dans « Je cherche un vin fin ».
+
+\subsection{grandgousier/0}
+
+\extrait{grandgousier.pl, lignes 878 à 893}
+\begin{lstlisting}[style=fichier,firstnumber=878]
+grandgousier :-
+
+   % nouveau dialogue : la memoire est videe
+   retractall(memoire_vins(_,_)),
+
+   nl, nl, nl,
+   write('Bonjour, je suis Grandgousier, GGS pour les intimes,'), nl,
+   write('conseiller en vin. En quoi puis-je vous etre utile ?'),
+   nl, nl,
+
+   repeat,
+      write('Vous : '),
+      lire_question(L_Mots),
+      produire_reponse(L_Mots,L_ligne_reponse),
+      ecrire_reponse(L_ligne_reponse),
+   fin(L_Mots), !.
+\end{lstlisting}
+
+
+\begin{enumerate}
+\item \lstinline|retractall(memoire_vins(_,_))| vide la mémoire : un nouveau dialogue
+  ne doit pas hériter des vins proposés dans le précédent. C'est la seule
+  ligne ajoutée dans ce prédicat.
+\item Les \lstinline|nl| et \lstinline|write| affichent le message d'accueil.
+\item La boucle : \lstinline|repeat|, puis quatre actions, puis le test \lstinline|fin(L_Mots)|.
+\end{enumerate}
+
+\pas{Comment fonctionne la boucle.} Prolog n'a pas d'instruction « tant
+que ». La boucle repose sur l'échec :
+\begin{itemize}
+\item le programme affiche \lstinline|Vous :|, lit la question, produit la réponse et
+  l'écrit ;
+\item \lstinline|fin(L_Mots)| est testé. Si la question n'était pas « fin », ce test
+  \textbf{échoue} ;
+\item Prolog revient alors en arrière pour chercher une autre solution. Les
+  quatre actions n'en ont pas d'autre. Il arrive à \lstinline|repeat|, qui a la
+  particularité de réussir à nouveau, indéfiniment ;
+\item l'exécution repart donc vers l'avant : nouvelle question, nouvelle
+  réponse.
+\end{itemize}
+Quand la question est « fin », \lstinline|fin(L_Mots)| réussit. La coupure \lstinline|!| empêche
+alors de revenir à \lstinline|repeat| : la boucle est terminée.
+
+À chaque tour, les variables \lstinline|L_Mots| et \lstinline|L_ligne_reponse| repartent de
+zéro, puisque le retour en arrière défait ce qui avait été fait. Seule la
+mémoire \lstinline|memoire_vins| survit d'un tour à l'autre, parce qu'elle est écrite
+dans la base de faits.
+
+\subsection{Le démarrage}
+
+\extrait{grandgousier.pl, ligne 902}
+\begin{lstlisting}[style=fichier,firstnumber=902]
+:- grandgousier.
+\end{lstlisting}
+
+
+Cette directive lance le dialogue dès que le fichier est chargé. C'est
+pourquoi le bot démarre tout seul avec \lstinline|swipl grandgousier.pl|. Pour
+relancer un dialogue ensuite, on tape \lstinline|grandgousier.| à l'invite.
+
+
+\newpage
+\section{Les corrections apportées au code du professeur}\label{ch:corrections}
+
+Le point de départ du projet est le fichier \texttt{grandgousier-elm.pl},
+« le squelette avec des premiers éléments de solution ». En le testant, neuf
+problèmes sont apparus. Plutôt que de les contourner, ils ont été corrigés
+dans le code lui-même. Chaque correction est repérée dans
+\texttt{grandgousier.pl} par un commentaire \lstinline|% CORRECTION n|.
+
+Pour chacune, on donne ici : le code d'origine, le problème avec un exemple
+qui le montre, le code corrigé et le résultat obtenu. Les extraits du
+squelette portent les numéros de ligne du fichier d'origine.
+
+\begin{center}
+\begin{tabular}{@{}rllp{6.6cm}@{}}
+\toprule
+N\textsuperscript{o} & Prédicat & Partie & Problème \\
+\midrule
+1 & \lstinline|match_pattern/2| & moteur & faute de frappe dans un nom de variable \\
+2 & \lstinline|my_char_type/2| & lecture & l'accolade prise pour une lettre \\
+3 & \lstinline|read_lc_string/1| & lecture & les accents coupent les mots \\
+4 & \lstinline|read_lc_string_aux/2| & lecture & boucle sans fin en fin de fichier \\
+5 & \lstinline|clean_string/2| & lecture & la ponctuation supprimée colle les mots \\
+6 & \lstinline|ecrire_mot/5| & écriture & deux espaces après un point \\
+7 & \lstinline|ecrire_mot/5| & écriture & un espace avant la virgule \\
+8 & \lstinline|ecrire_mot/5| & écriture & majuscule appliquée à n'importe quel caractère \\
+9 & \lstinline|fin/1| & boucle & le mot « fin » dans une phrase arrête le bot \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+La section~\ref{sec:remplacements} décrit ensuite les parties du squelette
+qui n'étaient pas fausses, mais qui ont été remplacées parce qu'elles étaient
+trop limitées.
+
+% ------------------------------------------------------------------
+\subsection{Correction 1 : la faute de frappe dans match\_pattern}
+
+\pas{Code d'origine.}
+
+\extrait{grandgousier-elm.pl (squelette du professeur), lignes 42 à 48}
+\begin{lstlisting}[style=fichier,firstnumber=42]
+match_pattern(Pattern,Lmots) :-
+   nom_vins_uniforme(Lmots,L_mots_unif),
+   sublist(Pattern,L_mots_unif).
+
+match_pattern(LPatterns,Lmots) :-
+   nom_vins_uniforme(Lmots,L_mots_unif),
+   match_pattern_dist([100|LPatterns],Lmots_unif).
+\end{lstlisting}
+
+
+\lstinline|match_pattern| compare le pattern d'une règle à la question. Il accepte
+deux écritures de pattern :
+\begin{itemize}
+\item première clause : une simple liste de mots, qui doivent se trouver
+  \emph{à la suite} dans la question ;
+\item deuxième clause : une liste de blocs séparés par des distances, comme
+  \lstinline|[[que,donne],5,[bouche]]| (« que donne », puis « bouche » au plus 5 mots
+  plus loin).
+\end{itemize}
+
+\pas{Le problème.} Dans la deuxième clause, la question uniformisée est
+rangée dans la variable \lstinline|L_mots_unif| (avec un tiret bas après le L), mais la
+ligne suivante utilise \lstinline|Lmots_unif| (sans ce tiret bas). Pour Prolog, ce sont
+deux variables différentes. SWI-Prolog le signale d'ailleurs au chargement :
+
+\begin{lstlisting}[style=requete]
+Warning: grandgousier-elm.pl:46:
+Warning:    Singleton variables: [L_mots_unif,Lmots_unif]
+\end{lstlisting}
+
+\lstinline|match_pattern_dist| reçoit donc une variable inconnue à la place de la
+question. Une variable inconnue s'unifie avec tout : le pattern en blocs est
+accepté \textbf{quelle que soit la question}.
+
+\begin{lstlisting}[style=requete]
+?- match_pattern([[que,donne],5,[bouche]], [bonjour]).
+true.
+\end{lstlisting}
+
+La question « bonjour » est jugée conforme au pattern « que donne \dots{}
+bouche ».
+
+\pas{La correction.} Corriger le nom de la variable aurait suffi à réparer la
+clause. Mais \lstinline|match_pattern| gardait deux autres défauts :
+\begin{itemize}
+\item la première écriture exige des mots strictement à la suite. La règle
+  du squelette, \lstinline|[que,donne,le,Vin,en,bouche]|, ne reconnaît que cette phrase
+  exacte ;
+\item les deux écritures sont essayées l'une après l'autre sur le même
+  pattern, sans savoir laquelle était voulue.
+\end{itemize}
+Le prédicat a donc été remplacé par \lstinline|correspond/2| (trois clauses,
+section~\ref{sec:correspond}), qui ne connaît qu'une écriture : les éléments
+du pattern doivent apparaître dans l'ordre, avec ou sans mots entre eux.
+
+\extrait{grandgousier.pl, lignes 136 à 142}
+\begin{lstlisting}[style=fichier,firstnumber=136]
+% CORRECTION 1 : remplace match_pattern/2 du squelette
+
+correspond([],_).
+correspond([E|Es],[E|Ms]) :-
+   correspond(Es,Ms).
+correspond([E|Es],[_|Ms]) :-
+   correspond([E|Es],Ms).
+\end{lstlisting}
+
+
+\pas{Résultat.}
+
+\begin{lstlisting}[style=requete]
+?- correspond([vin(V),bouche], [bonjour]).
+false.
+
+?- correspond([vin(V),bouche], [que,donne,le,vin(hermitage_2007),en,bouche]).
+V = hermitage_2007.
+\end{lstlisting}
+
+Les prédicats qui ne servaient qu'à \lstinline|match_pattern| (\lstinline|match_pattern_dist|,
+\lstinline|within_dist|, \lstinline|sublist|, \lstinline|sublistrem|, \lstinline|prefixrem|) ont été retirés avec
+lui. Autre conséquence : l'uniformisation des noms, qui était refaite à
+chaque appel de \lstinline|match_pattern|, n'est plus faite qu'une seule fois par
+question, dans \lstinline|produire_reponse|.
+
+% ------------------------------------------------------------------
+\subsection{Correction 2 : la borne des lettres minuscules}
+
+\pas{Code d'origine.}
+
+\extrait{grandgousier-elm.pl (squelette du professeur), ligne 171}
+\begin{lstlisting}[style=fichier,firstnumber=171]
+my_char_type(X,alphanumeric) :- X >= 97, X =< 123, !.
+\end{lstlisting}
+
+
+\pas{Le problème.} Les minuscules vont du code 97 (a) au code 122 (z). Le
+code 123 est l'accolade ouvrante \lstinline|{|. Elle était donc classée parmi les
+lettres :
+
+\begin{lstlisting}[style=requete]
+?- my_char_type(123,T).
+T = alphanumeric.
+\end{lstlisting}
+
+Une accolade tapée par erreur restait collée au mot voisin au lieu d'être
+traitée comme une ponctuation.
+
+\pas{Code corrigé.}
+
+\extrait{grandgousier.pl, lignes 592 à 593}
+\begin{lstlisting}[style=fichier,firstnumber=592]
+% CORRECTION 2 : la borne est 122 (z) et non 123
+my_char_type(X,alphanumeric) :- X >= 97, X =< 122, !.
+\end{lstlisting}
+
+
+\pas{Résultat.} \lstinline|my_char_type(123,T)| donne maintenant \lstinline|T = punctuation|.
+
+% ------------------------------------------------------------------
+\subsection{Correction 3 : les lettres accentuées}
+
+\pas{Code d'origine.}
+
+\extrait{grandgousier-elm.pl (squelette du professeur), lignes 199 à 202}
+\begin{lstlisting}[style=fichier,firstnumber=199]
+read_lc_string(String) :-
+    get0(FirstChar),
+    lower_case(FirstChar,LChar),
+    read_lc_string_aux(LChar,String).
+\end{lstlisting}
+
+
+\pas{Le problème.} Le code ne connaît que les lettres de A à Z. Une lettre
+accentuée comme « é » (code 233) n'est ni une lettre, ni une ponctuation :
+elle est de type \lstinline|special|, et un caractère spécial forme un mot à lui tout
+seul. La question de l'énoncé « Quel nez présente le Chambolle-Musigny ? »,
+tapée avec son accent, donnait :
+
+\begin{lstlisting}[style=requete]
+[quel, nez, pr, é, sente, le, ...]
+\end{lstlisting}
+
+Le mot « présente » est coupé en trois. Ici ce n'est pas grave, mais avec
+« Haut-Médoc » ou « Saint-Estèphe », le nom n'était plus reconnu.
+
+\pas{Code corrigé.} Chaque caractère lu passe par \lstinline|sans_accent/2|, une table
+qui remplace la lettre accentuée par la lettre simple.
+
+\extrait{grandgousier.pl, lignes 621 à 626}
+\begin{lstlisting}[style=fichier,firstnumber=621]
+% CORRECTION 3 : les lettres accentuees perdent leur accent (sans_accent/2)
+read_lc_string(String) :-
+    get0(FirstChar),
+    lower_case(FirstChar,LChar),
+    sans_accent(LChar,NChar),
+    read_lc_string_aux(NChar,String).
+\end{lstlisting}
+
+
+\pas{Résultat.} La même question donne
+\lstinline|[quel,nez,presente,le,chambolle,musigny]|. Les alias de \texttt{vins.pl}
+s'écrivent donc sans accent, et l'utilisateur peut taper avec ou sans.
+
+% ------------------------------------------------------------------
+\subsection{Correction 4 : la fin de fichier}
+
+\pas{Code d'origine.}
+
+\extrait{grandgousier-elm.pl (squelette du professeur), ligne 206}
+\begin{lstlisting}[style=fichier,firstnumber=206]
+read_lc_string_aux(-1,[]) :- !.  % end of file
+\end{lstlisting}
+
+
+\pas{Le problème.} On peut donner les questions au programme depuis un
+fichier, ce qui est pratique pour rejouer un dialogue :
+
+\begin{lstlisting}[style=requete]
+swipl grandgousier.pl < dialogue_enonce.txt
+\end{lstlisting}
+
+Quand le fichier est épuisé, \lstinline|get0| rend le code $-1$. Le squelette rendait
+alors une question vide \lstinline|[]|. Suivons la boucle principale :
+\begin{enumerate}
+\item la question \lstinline|[]| reçoit la réponse par défaut ;
+\item \lstinline|fin([])| échoue, puisque la question n'est pas « fin » ;
+\item \lstinline|repeat| relance la boucle, \lstinline|get0| rend encore $-1$, et ainsi de
+  suite.
+\end{enumerate}
+Le programme ne s'arrête jamais et écrit la réponse par défaut sans fin.
+Lors du test, le fichier de sortie a dépassé 1~Go avant d'être interrompu.
+Le problème se produit aussi si le fichier de questions ne se termine pas
+par « Fin. ».
+
+\pas{Code corrigé.}
+
+\extrait{grandgousier.pl, lignes 630 à 631}
+\begin{lstlisting}[style=fichier,firstnumber=630]
+% CORRECTION 4 : la fin de fichier est traitee comme le mot "fin"
+read_lc_string_aux(-1,[32,102,105,110]) :- !.  % end of file : " fin"
+\end{lstlisting}
+
+
+La liste \lstinline|[32,102,105,110]| contient les codes de l'espace, de f, de i et de
+n. En fin de fichier, tout se passe comme si l'utilisateur avait tapé
+« fin ». L'espace du début sépare ce mot de ce qui aurait été lu juste avant
+sur la même ligne.
+
+\pas{Résultat.} Le dialogue se termine proprement par « Merci de m'avoir
+consulté. », même si le fichier ne contient pas « Fin. ».
+
+% ------------------------------------------------------------------
+\subsection{Correction 5 : la ponctuation qui colle les mots}
+
+\pas{Code d'origine.}
+
+\extrait{grandgousier-elm.pl (squelette du professeur), lignes 308 à 318}
+\begin{lstlisting}[style=fichier,firstnumber=308]
+% clean_string(+String,-Cleanstring)
+%  removes all punctuation characters from String and return Cleanstring
+
+clean_string([C|Chars],L) :-
+    my_char_type(C,punctuation),
+    clean_string(Chars,L), !.
+clean_string([C|Chars],[C|L]) :-
+    clean_string(Chars,L), !.
+clean_string([C|[]],[]) :-
+    my_char_type(C,punctuation), !.
+clean_string([C|[]],[C]).
+\end{lstlisting}
+
+
+\pas{Le problème.} Un signe de ponctuation est retiré de la liste, sans rien
+mettre à sa place. Les mots qu'il séparait se retrouvent collés :
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Question & Mots obtenus avec le squelette \\
+\midrule
+Quel nez présente le Nuits-Saint-Georges ? & \lstinline|[...,le,nuitssaintgeorges]| \\
+Auriez-vous d'autres vins de Bourgogne ? & \lstinline|[auriezvous,dautres,vins,de,bourgogne]| \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Le mot \lstinline|dautres| ne peut plus servir de mot-clef, et il faudrait écrire tous
+les alias collés (\lstinline|nuitssaintgeorges|, \lstinline|hautmedoc|\dots).
+
+Un second défaut, plus discret : il n'y a pas de clause pour la liste vide.
+Si l'utilisateur appuie sur Entrée sans rien taper, \lstinline|clean_string([],L)|
+échoue.
+
+\pas{Code corrigé.}
+
+\extrait{grandgousier.pl, lignes 777 à 782}
+\begin{lstlisting}[style=fichier,firstnumber=777]
+clean_string([],[]).
+clean_string([C|Chars],[32|L]) :-
+    my_char_type(C,punctuation), !,
+    clean_string(Chars,L).
+clean_string([C|Chars],[C|L]) :-
+    clean_string(Chars,L).
+\end{lstlisting}
+
+
+La ponctuation est \emph{remplacée par un espace} (code 32). Le prédicat est
+aussi réécrit en trois clauses simples, avec le cas de la liste vide.
+
+\pas{Résultat.}
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Question & Mots obtenus après correction \\
+\midrule
+Quel nez présente le Nuits-Saint-Georges ? & \lstinline|[quel,nez,presente,le,nuits,saint,georges]| \\
+Auriez-vous d'autres vins de Bourgogne ? & \lstinline|[auriez,vous,d,autres,vins,de,bourgogne]| \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Une ligne vide donne maintenant la question \lstinline|[]|, à laquelle le bot répond
+par son message par défaut.
+
+\pas{Une conséquence.} La règle de prix du squelette avait pour pattern
+\lstinline|[auriezvous,des,vins,entre,X,et,Y,eur]|. Le mot \lstinline|auriezvous|, en un seul
+morceau, n'existait que grâce à ce défaut. Cette règle devait donc être
+revue de toute façon (section~\ref{sec:remplacements}).
+
+% ------------------------------------------------------------------
+\subsection{Correction 6 : deux espaces après un point}
+
+\pas{Code d'origine.}
+
+\extrait{grandgousier-elm.pl (squelette du professeur), lignes 376 à 377}
+\begin{lstlisting}[style=fichier,firstnumber=376]
+ecrire_mot('.',_,1,_,1) :-
+   write('. '), !.
+\end{lstlisting}
+
+
+\pas{Le problème.} Le point est écrit avec un espace derrière lui
+(\lstinline|'. '|). Mais la clause annonce aussi \lstinline|E2 = 1| : le mot suivant écrira
+\emph{son} espace avant de s'écrire. Résultat, deux espaces :
+
+\begin{lstlisting}[style=requete]
+GGS : Oui.  Je dispose de
+\end{lstlisting}
+
+\pas{Code corrigé.}
+
+\extrait{grandgousier.pl, lignes 840 à 842}
+\begin{lstlisting}[style=fichier,firstnumber=840]
+% CORRECTION 6 : un seul espace apres le point
+ecrire_mot('.',_,1,_,1) :-
+   write('.'), !.
+\end{lstlisting}
+
+
+\pas{Résultat.} \lstinline|GGS : Oui. Je dispose aussi de|, avec un seul espace. En
+fin de ligne, il n'y a plus d'espace inutile après le point.
+
+% ------------------------------------------------------------------
+\subsection{Correction 7 : l'espace avant la virgule}
+
+\pas{Code d'origine.}
+
+\extrait{grandgousier-elm.pl (squelette du professeur), lignes 380 à 381}
+\begin{lstlisting}[style=fichier,firstnumber=380]
+ecrire_mot(',',X,X,E,1) :-
+   espace(E), write(','), !.
+\end{lstlisting}
+
+
+\pas{Le problème.} La virgule est traitée comme un mot : on écrit d'abord
+les espaces (\lstinline|espace(E)|), puis la virgule. Or, en français, la virgule se
+colle au mot qui précède.
+
+\begin{lstlisting}[style=requete]
+?- ecrire_ligne([complexe, ',', intense],0,1,_).
+ complexe , intense
+\end{lstlisting}
+
+\pas{Code corrigé.}
+
+\extrait{grandgousier.pl, lignes 845 à 847}
+\begin{lstlisting}[style=fichier,firstnumber=845]
+% CORRECTION 7 : pas d'espace avant la virgule
+ecrire_mot(',',X,X,_,1) :-
+   write(','), !.
+\end{lstlisting}
+
+
+L'appel à \lstinline|espace(E)| est retiré, et \lstinline|E| devient \lstinline|_| puisqu'il ne sert plus.
+
+\pas{Résultat.} « complexe, intense ». C'est ce qui permet d'écrire
+« Oui, je vous conseille » et « - Hermitage rouge 2007, ».
+
+% ------------------------------------------------------------------
+\subsection{Correction 8 : la majuscule}
+
+\pas{Code d'origine.}
+
+\extrait{grandgousier-elm.pl (squelette du professeur), lignes 382 à 388}
+\begin{lstlisting}[style=fichier,firstnumber=382]
+ecrire_mot(M,0,0,E,1) :-
+   espace(E), write(M).
+ecrire_mot(M,1,0,E,1) :-
+   name(M,[C|L]),
+   D is C - 32,
+   name(N,[D|L]),
+   espace(E), write(N).
+\end{lstlisting}
+
+
+\pas{Le problème.} Quand un mot doit prendre une majuscule (\lstinline|M1 = 1|), la
+dernière clause retire 32 au code de son premier caractère. C'est correct
+pour une minuscule : « o » (111) devient « O » (79). Mais rien ne vérifie
+que le premier caractère \emph{est} une minuscule.
+
+\begin{center}
+\begin{tabular}{@{}lllp{4.6cm}@{}}
+\toprule
+Mot & 1\textsuperscript{er} car. & Code $-$ 32 & Écrit \\
+\midrule
+\lstinline|oui| & o (111) & 79 = O & \texttt{Oui} (correct) \\
+\lstinline|'Nuits-Saint-Georges'| & N (78) & 46 = point & \texttt{.uits-Saint-Georges} \\
+\lstinline|'Propriete du Nord'| & P (80) & 48 = zéro & \texttt{0ropriete du Nord} \\
+\lstinline|42| & 4 (52) & 20 = invisible & \texttt{2}, précédé d'un caractère parasite \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Tous les textes du catalogue commencent par une majuscule (« Propriété du
+Nord\dots{} », « Nez complexe\dots{} »). Sans correction, leur première
+lettre serait abîmée chaque fois qu'ils ouvrent une réponse.
+
+\pas{Code corrigé.}
+
+\extrait{grandgousier.pl, lignes 848 à 856}
+\begin{lstlisting}[style=fichier,firstnumber=848]
+% CORRECTION 8 : la majuscule n'est appliquee qu'aux lettres de a a z
+ecrire_mot(M,1,0,E,1) :-
+   name(M,[C|L]),
+   C >= 97, C =< 122, !,
+   D is C - 32,
+   name(N,[D|L]),
+   espace(E), write(N).
+ecrire_mot(M,_,0,E,1) :-
+   espace(E), write(M).
+\end{lstlisting}
+
+
+Deux changements :
+\begin{itemize}
+\item la clause « majuscule » vérifie d'abord que le premier code est entre
+  97 et 122 (\lstinline|C >= 97, C =< 122|). La coupure vient après ce test ;
+\item la clause générale, placée après, a \lstinline|_| au lieu de \lstinline|0| en deuxième
+  argument. Elle sert donc aussi quand une majuscule était demandée mais que
+  le mot ne commence pas par une minuscule : il est écrit tel quel.
+\end{itemize}
+
+\pas{Résultat.}
+
+\begin{lstlisting}[style=requete]
+?- ecrire_ligne(['Nuits-Saint-Georges', est, la],1,1,_).
+ Nuits-Saint-Georges est la
+
+?- ecrire_ligne([oui, ',', je, vous, conseille],1,1,_).
+ Oui, je vous conseille
+\end{lstlisting}
+
+% ------------------------------------------------------------------
+\subsection{Correction 9 : le test de fin}
+
+\pas{Code d'origine.}
+
+\extrait{grandgousier-elm.pl (squelette du professeur), ligne 400}
+\begin{lstlisting}[style=fichier,firstnumber=400]
+fin(L) :- member(fin,L).
+\end{lstlisting}
+
+
+\pas{Le problème.} \lstinline|member(fin,L)| est vrai dès que le mot « fin » figure
+dans la question. Or « fin » est aussi un adjectif courant pour un vin :
+
+\begin{lstlisting}[style=requete]
+?- fin([je,cherche,un,vin,fin]).
+true.
+\end{lstlisting}
+
+Avec « Je cherche un vin fin », le bot répondait une dernière fois, puis le
+dialogue s'arrêtait sans prévenir.
+
+\pas{Code corrigé.}
+
+\extrait{grandgousier.pl, lignes 868 à 869}
+\begin{lstlisting}[style=fichier,firstnumber=868]
+% CORRECTION 9 : le dialogue s'arrete si la question est exactement "fin"
+fin(L) :- L == [fin].
+\end{lstlisting}
+
+
+\lstinline|L == [fin]| est vrai seulement si \lstinline|L| est exactement la liste \lstinline|[fin]|.
+C'est cohérent avec la première clause de \lstinline|produire_reponse|, qui ne dit
+« Merci de m'avoir consulté » que pour cette même liste.
+
+\pas{Résultat.} « Je cherche un vin fin » reçoit une réponse normale et le
+dialogue continue. « Fin. » termine toujours le dialogue.
+
+\pas{Un détail lié.} Le message d'adieu du squelette n'avait pas de point
+final (\lstinline|[merci,de,m,'\'',avoir,consulte]|). Un \lstinline|'.'| a été ajouté pour
+obtenir « Merci de m'avoir consulté. », comme dans l'énoncé.
+
+% ------------------------------------------------------------------
+\subsection{Les parties du squelette qui ont été remplacées}\label{sec:remplacements}
+
+Ces parties fonctionnaient, mais seulement pour un cas d'essai. Elles ont
+été réécrites pour couvrir tout le dialogue de l'énoncé.
+
+\pas{a) Le choix du mot-clef.}
+
+\extrait{grandgousier-elm.pl (squelette du professeur), lignes 30 à 35}
+\begin{lstlisting}[style=fichier,firstnumber=30]
+produire_reponse(L,Rep) :-
+%   write(L),
+   mclef(M,_), member(M,L),
+   clause(regle_rep(M,_,Pattern,Rep),Body),
+   match_pattern(Pattern,L),
+   call(Body), !.
+\end{lstlisting}
+
+
+La ligne \lstinline|mclef(M,_), member(M,L)| prend les mots-clefs dans l'ordre où ils
+sont écrits dans le fichier. Le nombre d'importance est ignoré (c'est le
+\lstinline|_|). L'énoncé demande pourtant de construire la liste des mots-clefs et de
+l'ordonner « sur base de l'importance des mots ». C'est le rôle de
+\lstinline|mots_clefs/2| (section~\ref{sec:motsclefs}). La structure
+\lstinline|clause| / test du pattern / \lstinline|call| a été conservée.
+
+\pas{b) La reconnaissance des noms de vins.}
+
+\extrait{grandgousier-elm.pl (squelette du professeur), lignes 73 à 83}
+\begin{lstlisting}[style=fichier,firstnumber=73]
+nom_vins_uniforme(Lmots,L_mots_unif) :-
+   L1 = Lmots,
+   replace_vin([beaumes,de,venise,2015],beaumes_de_venise_2015,L1,L2),
+   replace_vin([les,chaboeufs,2013],les_chaboeufs_2013,L2,L3),
+   L_mots_unif = L3.
+
+replace_vin(L,X,In,Out) :-
+   append(L,Suf,In), !, Out = [X|Suf].
+replace_vin(_,_,[],[]) :- !.
+replace_vin(L,X,[H|In],[H|Out]) :-
+   replace_vin(L,X,In,Out).
+\end{lstlisting}
+
+
+Deux vins sont écrits en dur, et il faut citer leur année (« Beaumes de
+Venise 2015 »). Pour un troisième vin, il faudrait ajouter une ligne dans ce
+prédicat. \lstinline|uniformiser/2| (section~\ref{sec:uniformiser}) reprend l'idée,
+mais s'appuie sur les alias de \texttt{vins.pl} : ajouter un vin dans la base
+suffit. Il reconnaît aussi les régions, les appellations et les plats.
+
+\pas{c) Les données.} Le squelette contenait deux vins, directement dans le
+programme (lignes 87 à 105). Elles sont maintenant dans \texttt{vins.pl},
+avec 11 vins, 12 appellations, 3 régions et 1 plat.
+
+\pas{d) La règle de la bouche.}
+
+\extrait{grandgousier-elm.pl (squelette du professeur), lignes 116 à 120}
+\begin{lstlisting}[style=fichier,firstnumber=116]
+regle_rep(bouche,1,
+  [ que, donne, le, Vin, en, bouche ],
+  Rep ) :-
+
+     bouche(Vin,Rep).
+\end{lstlisting}
+
+
+Le pattern est la phrase entière. « Et en bouche, que donne le\dots{} » ou
+« Comment est le\dots{} en bouche ? » ne sont pas reconnus. Les nouveaux
+patterns, \lstinline|[vin(Vin),bouche]| et \lstinline|[bouche,vin(Vin)]|, ne retiennent que
+l'essentiel. De plus, si le vin n'a pas de texte \lstinline|bouche|, la règle d'origine
+échoue ; \lstinline|rep_bouche| prévoit une réponse.
+
+\pas{e) La règle des prix.}
+
+\extrait{grandgousier-elm.pl (squelette du professeur), lignes 124 à 146}
+\begin{lstlisting}[style=fichier,firstnumber=124]
+regle_rep(vins,2,
+  [ auriezvous, des, vins, entre, X, et, Y, eur ],
+  Rep) :-
+
+     lvins_prix_min_max(X,Y,Lvins),
+     rep_lvins_min_max(Lvins,Rep).
+
+rep_lvins_min_max([], [[ non, '.' ]]).
+rep_lvins_min_max([H|T], [ [ oui, '.', je, dispose, de ] | L]) :-
+   rep_litems_vin_min_max([H|T],L).
+
+rep_litems_vin_min_max([],[]) :- !.
+rep_litems_vin_min_max([(V,P)|L], [Irep|Ll]) :-
+   nom(V,Appellation),
+   Irep = [ '- ', Appellation, '(', P, ' EUR )' ],
+   rep_litems_vin_min_max(L,Ll).
+
+prix_vin_min_max(Vin,P,Min,Max) :-
+   prix(Vin,P),
+   Min =< P, P =< Max.
+
+lvins_prix_min_max(Min,Max,Lvins) :-
+   findall( (Vin,P) , prix_vin_min_max(Vin,P,Min,Max), Lvins ).
+\end{lstlisting}
+
+
+Trois limites : le pattern dépendait du mot \lstinline|auriezvous| (voir
+correction~5), les deux prix devaient être donnés dans l'ordre, et
+l'affichage était brut :
+
+\begin{lstlisting}[style=requete]
+GGS : Oui.  Je dispose de
+  -  Beaumes-de-Venise 2015 ( 12.34  EUR )
+  -  Nuits-Saint-Georges 1er Cru 2013, Les Chaboeufs ( 42.35  EUR )
+\end{lstlisting}
+
+La règle \lstinline|entre| et le prédicat \lstinline|proposer/2| la remplacent : même
+présentation que pour les autres listes, prix avec une virgule, trois vins
+au plus, et mémoire pour « d'autres vins ».
+
+\pas{f) La réponse par défaut.} « Je ne sais pas. Les étudiants vont
+m'aider. Vous le verrez ! » est remplacé par un message qui indique à
+l'utilisateur ce qu'il peut demander.
+
+\subsection{Ce qui n'a pas été modifié}
+
+Le reste du squelette est repris tel quel : \lstinline|lower_case|, \lstinline|extract_word|,
+\lstinline|remove_initial_blanks|, \lstinline|digit_value|, \lstinline|string_to_number|,
+\lstinline|string_to_atomic|, \lstinline|extract_atomics|, \lstinline|read_atomics|, \lstinline|ecrire_reponse|,
+\lstinline|ecrire_li_reponse|, \lstinline|ecrire_ligne|, \lstinline|espace|, et la boucle \lstinline|grandgousier/0|
+(à laquelle une seule ligne a été ajoutée, pour vider la mémoire).
+
+
+\newpage
+\section{Le dialogue de l'énoncé, question par question}\label{ch:dialogue}
+
+Ce chapitre reprend les dix questions de l'énoncé, dans l'ordre. Pour
+chacune, on suit toutes les étapes : la lecture, la simplification,
+l'uniformisation, les mots-clefs, la recherche de la règle, l'exécution de
+sa condition, l'état de la mémoire et l'affichage.
+
+Pour rejouer ce dialogue :
+
+\begin{lstlisting}[style=requete]
+swipl -q grandgousier.pl < dialogue_enonce.txt
+\end{lstlisting}
+
+% ==================================================================
+\subsection{Question 1 : « Quels vins de Bourgogne me conseillez-vous ? »}
+
+\pas{1. Lecture.} Les majuscules deviennent des minuscules. Le tiret de
+« conseillez-vous » et le point d'interrogation sont remplacés par des
+espaces.
+
+\begin{lstlisting}[style=requete]
+[quels, vins, de, bourgogne, me, conseillez, vous]
+\end{lstlisting}
+
+\pas{2. Simplification.} \lstinline|vins| devient \lstinline|vin|.
+
+\begin{lstlisting}[style=requete]
+[quels, vin, de, bourgogne, me, conseillez, vous]
+\end{lstlisting}
+
+\pas{3. Uniformisation.} Arrivé au mot \lstinline|bourgogne|, \lstinline|plus_long_alias| trouve
+un candidat : \lstinline|1-region(bourgogne)-[me,conseillez,vous]| (grâce au fait
+\lstinline|alias_region(bourgogne,[bourgogne])|). Le mot est remplacé par le terme.
+
+\begin{lstlisting}[style=requete]
+[quels, vin, de, region(bourgogne), me, conseillez, vous]
+\end{lstlisting}
+
+\pas{4. Mots-clefs.} Trois éléments sont dans la table : \lstinline|vin| (4), le terme
+\lstinline|region(bourgogne)| qui donne \lstinline|region| (5), et \lstinline|conseillez| (3).
+
+\begin{lstlisting}[style=requete]
+Paires = [4-vin, 5-region, 3-conseillez]
+Clefs  = [region, vin, conseillez]
+\end{lstlisting}
+
+\pas{5. Recherche de la règle.} On commence par \lstinline|region|, qui n'a qu'une
+règle.
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Règle & Pattern & Résultat \\
+\midrule
+region 1 & \lstinline|[region(Region)]| & correspond, avec \lstinline|Region = bourgogne| \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\pas{6. Condition :} \lstinline|proposer(region(bourgogne),Rep)|.
+\begin{enumerate}
+\item \lstinline|vins_selon(region(bourgogne),Ids)| donne les cinq vins de Bourgogne,
+  du moins cher au plus cher : Coteaux Bourguignons (7,99), Bourgogne Pinot
+  Noir (11,92), Hautes Côtes de Nuits (15,16), Nuits-Saint-Georges (42,35),
+  Chambolle-Musigny (63,85).
+\item Il y a plus d'un vin : c'est la troisième clause de \lstinline|rep_proposer|.
+\item \lstinline|premiers(3,...)| sépare les trois premiers des deux derniers.
+\item \lstinline|lignes_vins| fabrique deux lignes par vin, soit six lignes.
+\item \lstinline|memoriser(region(bourgogne),[nuits_saint_georges_2013,chambolle_musigny_2012])|.
+\item \lstinline|intro(region(_),Intro)| donne « en premier conseil, je vous propose
+  les vins suivants ».
+\end{enumerate}
+La condition réussit, la coupure de \lstinline|produire_reponse| arrête la recherche.
+Les mots-clefs \lstinline|vin| et \lstinline|conseillez| ne sont pas examinés.
+
+\pas{7. Mémoire.}
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Avant & aucune \\
+Après & \lstinline|memoire_vins(region(bourgogne),[nuits_saint_georges_2013,chambolle_musigny_2012])| \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\pas{8. Affichage.}
+
+\begin{lstlisting}[style=requete]
+GGS : En premier conseil, je vous propose les vins suivants
+  - Coteaux Bourguignons 2014,
+    un vin tres plaisant (7,99 EUR la bouteille)
+  - Bourgogne Pinot Noir 2014 - Cuvee les Marnes,
+    un vin tres polyvalent (11,92 EUR la bouteille)
+  - Hautes Cotes de Nuits 2014,
+    un vin fin et de grande personnalite (15,16 EUR la bouteille)
+\end{lstlisting}
+
+% ==================================================================
+\subsection{Question 2 : « Auriez-vous d'autres vins de Bourgogne ? »}
+
+\pas{1. Lecture.} L'apostrophe de « d'autres » est remplacée par un espace :
+on obtient les deux mots \lstinline|d| et \lstinline|autres|.
+
+\begin{lstlisting}[style=requete]
+[auriez, vous, d, autres, vins, de, bourgogne]
+\end{lstlisting}
+
+\pas{2. Simplification.} \lstinline|autres| devient \lstinline|autre|, \lstinline|vins| devient \lstinline|vin|.
+
+\begin{lstlisting}[style=requete]
+[auriez, vous, d, autre, vin, de, bourgogne]
+\end{lstlisting}
+
+\pas{3. Uniformisation.}
+
+\begin{lstlisting}[style=requete]
+[auriez, vous, d, autre, vin, de, region(bourgogne)]
+\end{lstlisting}
+
+\pas{4. Mots-clefs.}
+
+\begin{lstlisting}[style=requete]
+Paires = [12-autre, 4-vin, 5-region]
+Clefs  = [autre, region, vin]
+\end{lstlisting}
+
+C'est ici que l'ordre d'importance joue : \lstinline|autre| (12) passe avant \lstinline|region|
+(5). Dans l'ordre inverse, la règle de la région répondrait, et le bot
+reproposerait les trois mêmes vins.
+
+\pas{5. Recherche de la règle.}
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Règle & Pattern & Résultat \\
+\midrule
+autre 1 & \lstinline|[autre,region(Region)]| & correspond, avec \lstinline|Region = bourgogne| \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\pas{6. Condition :} \lstinline|autres_selon(region(bourgogne),Rep)|.
+\begin{enumerate}
+\item \lstinline|memoire_vins(region(bourgogne),_)| réussit : la mémoire porte bien sur
+  la Bourgogne. On prend donc la première clause, qui appelle \lstinline|autres(Rep)|.
+\item \lstinline|autres| lit la mémoire : \lstinline|Reste = [nuits_saint_georges_2013, chambolle_musigny_2012]|.
+\item Ce reste n'est pas vide : deuxième clause de \lstinline|rep_autres|.
+\item \lstinline|premiers(3,...)| : il n'y a que deux vins, on les prend tous les
+  deux. Le nouveau reste est \lstinline|[]|.
+\item \lstinline|lignes_vins| fabrique quatre lignes.
+\item \lstinline|memoriser(region(bourgogne),[])|.
+\item L'introduction est « oui. je dispose aussi de ».
+\end{enumerate}
+
+\pas{7. Mémoire.}
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Avant & \lstinline|memoire_vins(region(bourgogne),[nuits_saint_georges_2013,chambolle_musigny_2012])| \\
+Après & \lstinline|memoire_vins(region(bourgogne),[])| \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Le critère reste en mémoire avec un reste vide. Si l'utilisateur redemandait
+« d'autres vins de Bourgogne », le bot saurait répondre qu'il les a tous
+présentés.
+
+\pas{8. Affichage.}
+
+\begin{lstlisting}[style=requete]
+GGS : Oui. Je dispose aussi de
+  - Nuits-Saint-Georges 1er Cru 2013 - Les Chaboeufs,
+    un vin superbe (42,35 EUR la bouteille)
+  - Chambolle-Musigny 1er Cru 2012 - Les Noirots,
+    un grand vin opulent, puissant et race (63,85 EUR la bouteille)
+\end{lstlisting}
+
+% ==================================================================
+\subsection{Question 3 : « Auriez-vous des vins entre 20 et 35 EUR ? »}
+
+\pas{1. Lecture.} « 20 » et « 35 » ne contiennent que des chiffres :
+\lstinline|string_to_atomic| en fait des \textbf{nombres}, pas des atomes.
+
+\begin{lstlisting}[style=requete]
+[auriez, vous, des, vins, entre, 20, et, 35, eur]
+\end{lstlisting}
+
+\pas{2. Simplification.} \lstinline|vins| devient \lstinline|vin|.
+
+\pas{3. Uniformisation.} Aucun nom reconnu : la liste ne change pas.
+
+\begin{lstlisting}[style=requete]
+[auriez, vous, des, vin, entre, 20, et, 35, eur]
+\end{lstlisting}
+
+\pas{4. Mots-clefs.} Les nombres ne donnent pas de mot-clef.
+
+\begin{lstlisting}[style=requete]
+Paires = [4-vin, 11-entre]
+Clefs  = [entre, vin]
+\end{lstlisting}
+
+\pas{5. Recherche de la règle.}
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Règle & Pattern & Résultat \\
+\midrule
+entre 1 & \lstinline|[entre,X,et,Y]| & correspond, avec \lstinline|X = 20| et \lstinline|Y = 35| \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Détail de \lstinline|correspond| : les quatre premiers mots sont sautés ; \lstinline|entre|
+s'unifie avec \lstinline|entre| ; la variable \lstinline|X| prend le mot suivant, \lstinline|20| ; \lstinline|et|
+s'unifie avec \lstinline|et| ; \lstinline|Y| prend \lstinline|35| ; le pattern est vide, c'est réussi. Le
+mot \lstinline|eur| qui reste n'a pas d'importance.
+
+\pas{6. Condition :} \lstinline|bornes(X,Y,Min,Max), proposer(entre(Min,Max),Rep)|.
+\begin{enumerate}
+\item \lstinline|bornes(20,35,Min,Max)| : ce sont deux nombres ; \lstinline|Min = 20|,
+  \lstinline|Max = 35|.
+\item \lstinline|vins_selon(entre(20,35),Ids)| passe les onze vins en revue. Deux ont
+  un prix entre 20 et 35 : La Fleur de Pomys (21,36) et l'Hermitage (33,98).
+\item Deux vins : troisième clause de \lstinline|rep_proposer|. Ils sont présentés tous
+  les deux, le reste est vide.
+\item \lstinline|memoriser(entre(20,35),[])|.
+\item \lstinline|intro(entre(_,_),Intro)| donne « oui, je vous conseille ».
+\end{enumerate}
+
+\pas{7. Mémoire.}
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Avant & \lstinline|memoire_vins(region(bourgogne),[])| \\
+Après & \lstinline|memoire_vins(entre(20,35),[])| \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+La mémoire de la Bourgogne est remplacée : le bot ne retient que la dernière
+liste.
+
+\pas{8. Affichage.}
+
+\begin{lstlisting}[style=requete]
+GGS : Oui, je vous conseille
+  - La Fleur de Pomys 2012 - Saint-Estephe,
+    un vin dense et race (21,36 EUR la bouteille)
+  - Hermitage rouge 2007,
+    un grand vin (33,98 EUR la bouteille)
+\end{lstlisting}
+
+% ==================================================================
+\subsection{Question 4 : « Pourriez-vous m'en dire plus sur La Fleur de Pomys ? »}
+
+\pas{1. Lecture.}
+
+\begin{lstlisting}[style=requete]
+[pourriez, vous, m, en, dire, plus, sur, la, fleur, de, pomys]
+\end{lstlisting}
+
+\pas{2. Simplification.} Aucun changement.
+
+\pas{3. Uniformisation.} Arrivé au mot \lstinline|la|, la liste restante est
+\lstinline|[la,fleur,de,pomys]|. Elle commence par l'alias de quatre mots
+\lstinline|[la,fleur,de,pomys]| : le candidat est \lstinline|4-vin(fleur_de_pomys_2012)-[]|.
+Les quatre mots sont remplacés d'un coup.
+
+\begin{lstlisting}[style=requete]
+[pourriez, vous, m, en, dire, plus, sur, vin(fleur_de_pomys_2012)]
+\end{lstlisting}
+
+\pas{4. Mots-clefs.}
+
+\begin{lstlisting}[style=requete]
+Paires = [9-plus, 4-vin]
+Clefs  = [plus, vin]
+\end{lstlisting}
+
+\pas{5. Recherche de la règle.}
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Règle & Pattern & Résultat \\
+\midrule
+plus 1 & \lstinline|[plus,vin(Vin)]| & correspond, avec \lstinline|Vin = fleur_de_pomys_2012| \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\pas{6. Condition :} \lstinline|rep_description(fleur_de_pomys_2012,Rep)|.
+\begin{enumerate}
+\item \lstinline|description(fleur_de_pomys_2012,Lignes)| réussit : huit lignes de
+  texte.
+\item \lstinline|region(fleur_de_pomys_2012,Region)| donne \lstinline|Region = bordeaux|.
+\item \lstinline|nom_region(bordeaux,NomRegion)| donne \lstinline|NomRegion = 'Bordeaux'|.
+\item La réponse est \lstinline![['Bordeaux','.'] | Lignes]! : neuf lignes.
+\end{enumerate}
+
+\pas{7. Mémoire.} Inchangée : \lstinline|memoire_vins(entre(20,35),[])|. Cette règle
+ne propose pas de liste de vins.
+
+\pas{8. Affichage.} Le mot \lstinline|'Bordeaux'| devrait prendre une majuscule (début
+de réponse), mais il en a déjà une : il est écrit tel quel (clause 5 de
+\lstinline|ecrire_mot|, voir correction 8).
+
+\begin{lstlisting}[style=requete]
+GGS : Bordeaux.
+  Propriete du Nord du Haut-Medoc reposant sur un terroir
+  argilo-graveleux a l'origine de vins plus charpentes. La robe
+  est profonde. Le nez empyreumatique annonce un vin complexe et
+  concentre. Les aromes de myrtille et de cassis se melent a des
+  notes florales et a un boise bien integre. En bouche les saveurs
+  sont riches et concentrees, avec beaucoup de densite. La finale
+  laisse le souvenir d'un Saint-Estephe a la fois complet, dense
+  et race.
+\end{lstlisting}
+
+% ==================================================================
+\subsection{Question 5 : « Que donne le Nuits-Saint-Georges en bouche ? »}
+
+\pas{1. Lecture.} Les deux tirets deviennent des espaces (correction 5).
+
+\begin{lstlisting}[style=requete]
+[que, donne, le, nuits, saint, georges, en, bouche]
+\end{lstlisting}
+
+\pas{2. Simplification.} Aucun changement.
+
+\pas{3. Uniformisation.} Au mot \lstinline|nuits|, deux candidats de longueur 3 :
+\lstinline|vin(nuits_saint_georges_2013)| et \lstinline|appellation(nuits_saint_georges)|. Le vin
+est le premier de la liste : c'est lui qui est retenu.
+
+\begin{lstlisting}[style=requete]
+[que, donne, le, vin(nuits_saint_georges_2013), en, bouche]
+\end{lstlisting}
+
+\pas{4. Mots-clefs.}
+
+\begin{lstlisting}[style=requete]
+Paires = [4-vin, 10-bouche]
+Clefs  = [bouche, vin]
+\end{lstlisting}
+
+\pas{5. Recherche de la règle.}
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Règle & Pattern & Résultat \\
+\midrule
+bouche 1 & \lstinline|[vin(Vin),bouche]| & correspond, avec \lstinline|Vin = nuits_saint_georges_2013| \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Le vin est avant le mot « bouche » : c'est l'ordre de la règle 1.
+
+\pas{6. Condition :} \lstinline|rep_bouche(nuits_saint_georges_2013,Rep)|. Le fait
+\lstinline|bouche(nuits_saint_georges_2013,Rep)| existe dans \texttt{vins.pl} :
+première clause, la réponse est ce texte de trois lignes.
+
+\pas{7. Mémoire.} Inchangée.
+
+\pas{8. Affichage.}
+
+\begin{lstlisting}[style=requete]
+GGS : En bouche, la texture est d'une belle epaisseur reunissant
+  toutes les qualites attendues : puissance, richesse, rondeur,
+  generosite et longueur.
+\end{lstlisting}
+
+% ==================================================================
+\subsection{Question 6 : « Quel nez présente le Chambolle-Musigny ? »}
+
+\pas{1. Lecture.} Le « é » de « présente » est remplacé par « e »
+(correction 3).
+
+\begin{lstlisting}[style=requete]
+[quel, nez, presente, le, chambolle, musigny]
+\end{lstlisting}
+
+\pas{2. Simplification.} Aucun changement. (Le mot \lstinline|presente| n'est pas dans
+la table : seul \lstinline|presentez| y figure.)
+
+\pas{3. Uniformisation.} Au mot \lstinline|chambolle|, trois candidats :
+
+\begin{lstlisting}[style=requete]
+[ 2-vin(chambolle_musigny_2012)-[],
+  1-vin(chambolle_musigny_2012)-[musigny],
+  2-appellation(chambolle_musigny)-[] ]
+\end{lstlisting}
+
+Le deuxième vient de l'alias court \lstinline|[chambolle]|. La plus grande longueur
+est 2 ; le premier candidat de longueur 2 est le vin.
+
+\begin{lstlisting}[style=requete]
+[quel, nez, presente, le, vin(chambolle_musigny_2012)]
+\end{lstlisting}
+
+\pas{4. Mots-clefs.}
+
+\begin{lstlisting}[style=requete]
+Paires = [10-nez, 4-vin]
+Clefs  = [nez, vin]
+\end{lstlisting}
+
+\pas{5. Recherche de la règle.}
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Règle & Pattern & Résultat \\
+\midrule
+nez 1 & \lstinline|[nez,vin(Vin)]| & correspond, avec \lstinline|Vin = chambolle_musigny_2012| \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Cette fois, le mot « nez » est avant le vin : c'est l'ordre de la règle 1 du
+mot-clef \lstinline|nez|.
+
+\pas{6. Condition :} \lstinline|rep_nez(chambolle_musigny_2012,Rep)|. Le fait \lstinline|nez|
+existe pour ce vin : la réponse est son texte de deux lignes.
+
+\pas{7. Mémoire.} Inchangée.
+
+\pas{8. Affichage.}
+
+\begin{lstlisting}[style=requete]
+GGS : Nez complexe, intense de fruits rouges, d'epices (notes de
+  poivre) meles a des nuances empyreumatiques et de sous-bois.
+\end{lstlisting}
+
+% ==================================================================
+\subsection{Question 7 : « Pour Noël, j'envisage de cuisiner du canard. Quel vin me conseillez-vous ? »}
+
+\pas{1. Lecture.} La question tient sur une ligne mais contient deux
+phrases. La virgule, l'apostrophe, le point, le tiret et le point
+d'interrogation deviennent des espaces. « Noël » devient \lstinline|noel|.
+
+\begin{lstlisting}[style=requete]
+[pour, noel, j, envisage, de, cuisiner, du, canard, quel, vin, me,
+ conseillez, vous]
+\end{lstlisting}
+
+\pas{2. Simplification.} Aucun changement.
+
+\pas{3. Uniformisation.} Le mot \lstinline|canard| est un alias de plat
+(\lstinline|alias_plat(canard,[canard])|).
+
+\begin{lstlisting}[style=requete]
+[pour, noel, j, envisage, de, cuisiner, du, plat(canard), quel, vin, me,
+ conseillez, vous]
+\end{lstlisting}
+
+\pas{4. Mots-clefs.} C'est la question qui en contient le plus.
+
+\begin{lstlisting}[style=requete]
+Paires = [8-cuisiner, 9-plat, 4-vin, 3-conseillez]
+Clefs  = [plat, cuisiner, vin, conseillez]
+\end{lstlisting}
+
+\pas{5. Recherche de la règle.}
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Règle & Pattern & Résultat \\
+\midrule
+plat 1 & \lstinline|[plat(Plat)]| & correspond, avec \lstinline|Plat = canard| \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+L'ordre des mots-clefs est décisif ici. Si \lstinline|vin| ou \lstinline|conseillez| passait en
+premier, leur règle fourre-tout répondrait « Pour vous conseiller un vin,
+dites-moi une région\dots{} », alors que l'utilisateur a déjà donné son
+plat.
+
+\pas{6. Condition :} \lstinline|accord(canard,Rep)|. Le fait existe dans
+\texttt{vins.pl} : la réponse est son texte de cinq lignes.
+
+\pas{7. Mémoire.} Inchangée.
+
+\pas{8. Affichage.}
+
+\begin{lstlisting}[style=requete]
+GGS : Idealement, un vin rouge puissant, epice et fume, reposant sur
+  une fin de bouche autoritaire tannique. Par exemple,
+  - Haut Medoc, Graves, St Emilion, Pomerol (Bordeaux)
+  - Marsannay, Fixin, Nuits St Georges, Gevrey Chambertin (Bourgogne)
+  - Cote Rotie, St Joseph, Hermitage (Rhone Nord)
+\end{lstlisting}
+
+% ==================================================================
+\subsection{Question 8 : « Vous auriez un Graves ? »}
+
+\pas{1. Lecture.}
+
+\begin{lstlisting}[style=requete]
+[vous, auriez, un, graves]
+\end{lstlisting}
+
+\pas{2. Simplification.} Aucun changement.
+
+\pas{3. Uniformisation.} \lstinline|graves| n'est l'alias d'aucun vin, mais c'est
+l'alias d'une appellation. Un seul candidat : \lstinline|1-appellation(graves)-[]|.
+
+\begin{lstlisting}[style=requete]
+[vous, auriez, un, appellation(graves)]
+\end{lstlisting}
+
+\pas{4. Mots-clefs.} Aucun \emph{mot} de la question n'est un mot-clef.
+C'est le terme \lstinline|appellation(graves)| qui donne le mot-clef \lstinline|appellation|.
+
+\begin{lstlisting}[style=requete]
+Paires = [6-appellation]
+Clefs  = [appellation]
+\end{lstlisting}
+
+\pas{5. Recherche de la règle.} Cette fois, les deux premières règles ne
+conviennent pas.
+
+\begin{center}
+\begin{tabular}{@{}llp{7.2cm}@{}}
+\toprule
+Règle & Pattern & Résultat \\
+\midrule
+appellation 1 & \lstinline|[appellation,appellation(App)]| & ne correspond pas : le
+  \emph{mot} \lstinline|appellation| n'est pas dans la question \\
+appellation 2 & \lstinline|[appellation,vin(Vin)]| & ne correspond pas, pour la même
+  raison \\
+appellation 3 & \lstinline|[appellation(App)]| & correspond, avec \lstinline|App = graves| \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+On voit le retour en arrière à l'œuvre : après chaque échec de
+\lstinline|correspond|, \lstinline|clause/2| fournit la règle suivante.
+
+\pas{6. Condition :} \lstinline|proposer(appellation(graves),Rep)|.
+\begin{enumerate}
+\item \lstinline|vins_selon(appellation(graves),Ids)| donne \lstinline|[menota_2014]| : un seul
+  vin a \lstinline|appellation(...,graves)| dans \texttt{vins.pl}.
+\item Un seul vin : deuxième clause de \lstinline|rep_proposer|.
+\item \lstinline|memoriser(appellation(graves),[])|.
+\item \lstinline|phrase_vin(menota_2014,Rep)| :
+  \begin{itemize}
+  \item \lstinline|le_nom| donne \lstinline|[le,'Ch. Menota Cuvee Montgarede 2014']| (le nom ne
+    commence pas par « La ») ;
+  \item la première ligne est \lstinline|[oui,',',je,vous,conseille,le,'Ch. Menota...']| ;
+  \item le prix \lstinline|9.46| devient \lstinline|'9,46'|, et la deuxième ligne est
+    \lstinline|'(9,46 EUR la bouteille).'|.
+  \end{itemize}
+\end{enumerate}
+
+\pas{7. Mémoire.}
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Avant & \lstinline|memoire_vins(entre(20,35),[])| \\
+Après & \lstinline|memoire_vins(appellation(graves),[])| \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\pas{8. Affichage.}
+
+\begin{lstlisting}[style=requete]
+GGS : Oui, je vous conseille le Ch. Menota Cuvee Montgarede 2014
+  (9,46 EUR la bouteille).
+\end{lstlisting}
+
+% ==================================================================
+\subsection{Question 9 : « Que recouvre l'appellation Haut-Médoc ? »}
+
+\pas{1. Lecture.} L'apostrophe et le tiret deviennent des espaces, le « é »
+devient « e ».
+
+\begin{lstlisting}[style=requete]
+[que, recouvre, l, appellation, haut, medoc]
+\end{lstlisting}
+
+\pas{2. Simplification.} Aucun changement.
+
+\pas{3. Uniformisation.} \lstinline|[haut,medoc]| est un alias d'appellation. Le
+\emph{mot} \lstinline|appellation|, lui, n'est pas touché.
+
+\begin{lstlisting}[style=requete]
+[que, recouvre, l, appellation, appellation(haut_medoc)]
+\end{lstlisting}
+
+\pas{4. Mots-clefs.} Le mot \lstinline|appellation| et le terme
+\lstinline|appellation(haut_medoc)| donnent tous les deux le mot-clef \lstinline|appellation|.
+Le tri retire le doublon.
+
+\begin{lstlisting}[style=requete]
+Paires = [6-appellation, 6-appellation]
+Clefs  = [appellation]
+\end{lstlisting}
+
+\pas{5. Recherche de la règle.}
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Règle & Pattern & Résultat \\
+\midrule
+appellation 1 & \lstinline|[appellation,appellation(App)]| & correspond, avec \lstinline|App = haut_medoc| \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+La question conviendrait aussi à la règle 3 (un nom d'appellation seul),
+qui proposerait des vins. Mais la règle 1, plus précise, est placée avant
+elle dans le fichier. C'est la différence avec la question 8.
+
+\pas{6. Condition :} \lstinline|rep_appellation(haut_medoc,Rep)|. Le fait
+\lstinline|description_appellation(haut_medoc,Rep)| existe : la réponse est son texte
+de six lignes.
+
+\pas{7. Mémoire.} Inchangée.
+
+\pas{8. Affichage.}
+
+\begin{lstlisting}[style=requete]
+GGS : L'appellation Haut-Medoc recouvre les vins produits sur la
+  moitie sud du vignoble du Medoc, une des subdivisions du
+  vignoble de Bordeaux. Il s'agit d'une appellation regionale,
+  avec six appellations communales enclavees dans son aire
+  d'appellation : Saint-Estephe, Pauillac, Saint-Julien,
+  Moulis-en-Medoc, Listrac-Medoc et Margaux.
+\end{lstlisting}
+
+% ==================================================================
+\subsection{Question 10 : « Fin. »}
+
+\pas{1. Lecture.} Le « F » devient « f », le point devient un espace.
+
+\begin{lstlisting}[style=requete]
+[fin]
+\end{lstlisting}
+
+\pas{2. Réponse.} La liste est exactement \lstinline|[fin]| : c'est la
+\textbf{première clause} de \lstinline|produire_reponse| qui répond, sans passer par
+les mots-clefs ni les règles.
+
+\begin{lstlisting}[style=requete]
+Rep = [ [merci, de, m, '\'', avoir, consulte, '.'] ]
+\end{lstlisting}
+
+\pas{3. Affichage.} \lstinline|merci| prend la majuscule ; l'apostrophe est collée aux
+mots voisins ; le point est collé à \lstinline|consulte|.
+
+\begin{lstlisting}[style=requete]
+GGS : Merci de m'avoir consulte.
+\end{lstlisting}
+
+\pas{4. Fin de la boucle.} Dans \lstinline|grandgousier/0|, le test \lstinline|fin([fin])|
+réussit. La coupure empêche de revenir à \lstinline|repeat| : le dialogue est terminé.
+
+\subsection{Récapitulatif}
+
+\begin{center}
+\begin{tabular}{@{}rp{5.4cm}lll@{}}
+\toprule
+ & Question & Mots-clefs trouvés & Règle & Mémoire \\
+\midrule
+1 & Quels vins de Bourgogne\dots & region, vin, conseillez & region 1 & modifiée \\
+2 & \dots d'autres vins de Bourgogne & autre, region, vin & autre 1 & modifiée \\
+3 & \dots vins entre 20 et 35 EUR & entre, vin & entre 1 & modifiée \\
+4 & \dots dire plus sur La Fleur de Pomys & plus, vin & plus 1 & --- \\
+5 & \dots Nuits-Saint-Georges en bouche & bouche, vin & bouche 1 & --- \\
+6 & Quel nez\dots{} Chambolle-Musigny & nez, vin & nez 1 & --- \\
+7 & \dots cuisiner du canard\dots & plat, cuisiner, vin, conseillez & plat 1 & --- \\
+8 & Vous auriez un Graves & appellation & appellation 3 & modifiée \\
+9 & \dots l'appellation Haut-Médoc & appellation & appellation 1 & --- \\
+10 & Fin. & (aucun) & 1\textsuperscript{re} clause & --- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Dans chaque cas, c'est le premier mot-clef de la liste qui fournit la règle.
+
+
+\newpage
+\section{Aide-mémoire}
+
+\subsection{Comment étendre le programme}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}p{4.4cm}p{10.4cm}@{}}
+\toprule
+Pour\dots & Il faut\dots \\
+\midrule
+ajouter un vin & copier un bloc dans \texttt{vins.pl}
+  (section~\ref{sec:ajoutvin}). Rien d'autre. \\
+ajouter une région ou une appellation & ajouter ses faits \lstinline|nom_...| et
+  \lstinline|alias_...| dans \texttt{vins.pl} \\
+ajouter un plat & ajouter \lstinline|nom_plat|, \lstinline|alias_plat| et \lstinline|accord| dans
+  \texttt{vins.pl}, sur le modèle du canard \\
+accepter un synonyme & ajouter un fait \lstinline|simplification(Mot,Mot_retenu)| \\
+changer le nombre de vins par réponse & modifier \lstinline|nb_max_vins(3)| \\
+comprendre une nouvelle sorte de question & choisir un mot-clef ; ajouter son
+  \lstinline|mclef| avec une importance bien placée ; écrire une ou plusieurs
+  \lstinline|regle_rep|, de la plus précise à la plus générale \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\pas{Exemple : un nouveau synonyme.} Pour que « Quel est le \emph{tarif} du
+Saint-Joseph ? » soit compris comme une question de prix, une ligne suffit :
+
+\begin{lstlisting}[style=requete]
+simplification(tarif,prix).
+\end{lstlisting}
+
+\subsection{Les pièges à connaître}
+
+\begin{itemize}
+\item \textbf{L'ordre des règles compte.} Pour un même mot-clef, les règles
+  sont essayées dans l'ordre du fichier. La règle fourre-tout se met en
+  dernier.
+\item \textbf{L'importance des mots-clefs compte.} Une règle fourre-tout
+  bloque tous les mots-clefs moins importants (section~\ref{sec:mclef}).
+\item \textbf{Les alias s'écrivent comme la lecture les produit} : en
+  minuscules, sans accent, sans tiret, avec « saint » et non « st ».
+\item \textbf{Un mot du pattern n'est pas un terme.} \lstinline|vin| est le mot « vin » ;
+  \lstinline|vin(V)| est un nom de vin reconnu. Ils ne s'unifient pas.
+\item \textbf{Les deux fichiers doivent être dans le même dossier.}
+\end{itemize}
+
+\subsection{Les limites actuelles}
+
+\begin{itemize}
+\item La mémoire ne retient qu'une liste : la dernière. Après les vins de
+  Bourgogne puis ceux de Bordeaux, « d'autres vins de Bourgogne » recommence
+  la liste de Bourgogne au début.
+\item Les critères ne se combinent pas : « un Bordeaux entre 10 et 20 EUR »
+  ne tient compte que du prix.
+\item Un nom d'appellation ne désigne pas un vin : à « Quel est le prix du
+  Graves ? », le bot demande de quel vin on parle.
+\item Les prix doivent être des nombres entiers écrits en chiffres : « entre
+  dix et vingt » et « entre 9,50 et 12 » ne sont pas compris correctement.
+\item Seul le canard a un conseil d'accord. Pour un autre plat, le bot répond
+  qu'il n'a pas encore de conseil.
+\item \lstinline|couleur|, \lstinline|region_appellation| et \lstinline|nom_plat| sont dans la base mais ne
+  servent pas encore à répondre.
+\end{itemize}
+
+\subsection{Quelques questions pour vérifier que l'on a compris}
+
+\begin{enumerate}
+\item \textsc{q.} Pourquoi \lstinline|clause/2| et \lstinline|call/1| au lieu d'appeler directement
+  \lstinline|regle_rep| ?\\
+  \textsc{r.} Parce que la condition d'une règle ne doit être exécutée
+  qu'après la comparaison du pattern avec la question. Sinon, ses variables
+  sont encore inconnues (section~\ref{sec:produire}).
+\item \textsc{q.} Comment le bot sait-il que « Nuits-Saint-Georges » est un vin ?\\
+  \textsc{r.} La lecture donne trois mots ; \lstinline|uniformiser| les compare aux alias de
+  \texttt{vins.pl} et les remplace par \lstinline|vin(nuits_saint_georges_2013)|
+  (section~\ref{sec:uniformiser}).
+\item \textsc{q.} Pourquoi « Bourgogne Pinot Noir » n'est-il pas pris pour la
+  région Bourgogne ?\\
+  \textsc{r.} Parce que \lstinline|plus_long_alias| garde l'alias le plus
+  long : trois mots contre un.
+\item \textsc{q.} Comment le bot répond-il à « d'autres vins » ?\\
+  \textsc{r.} Il a écrit dans
+  la base, avec \lstinline|assertz|, le critère et les vins pas encore présentés
+  (\lstinline|memoire_vins/2|). Il les relit à la question suivante
+  (section~\ref{sec:memoire}).
+\item \textsc{q.} Pourquoi \lstinline|autre| a-t-il une importance plus grande que
+  \lstinline|region| ?\\
+  \textsc{r.} Sinon, « d'autres vins de Bourgogne » serait traité comme
+  « les vins de Bourgogne » et le bot répéterait sa première réponse.
+\item \textsc{q.} Que se passe-t-il si aucune règle ne convient ?\\
+  \textsc{r.} La deuxième
+  clause de \lstinline|produire_reponse| échoue, et la troisième donne la réponse par
+  défaut.
+\item \textsc{q.} Comment la boucle du dialogue tourne-t-elle ?\\
+  \textsc{r.} Le test \lstinline|fin|
+  échoue tant que la question n'est pas « fin » ; Prolog revient à \lstinline|repeat|,
+  qui relance un tour.
+\item \textsc{q.} Qu'est-ce qui a été corrigé dans le code fourni ?\\
+  \textsc{r.} Neuf points :
+  une faute de frappe dans \lstinline|match_pattern|, la borne des minuscules, les
+  accents, la fin de fichier, la ponctuation qui collait les mots, le double
+  espace après le point, l'espace avant la virgule, la majuscule et le test
+  de fin (chapitre~\ref{ch:corrections}).
+\end{enumerate}
+
+\end{document}

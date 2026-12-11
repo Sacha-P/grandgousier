@@ -1,436 +1,167 @@
-/*****************************************************************************/
-/* ELIZA in Prolog                                                           */
-/*                                                                           */
-/*    Viren Patel                                                            */
-/*    Artificial Intelligence Programs                                       */
-/*    University of Georgia, Athens, Georgia                                 */
-/*    Email: vpatel@aisun1.ai.uga.edu                                        */
-/*                                                                           */
-/*    minor changes by Frank Schilder (FS)                                   */
-/*    Email: schilder@informatik.uni-hamburg.de                              */
-/* Reference                                                                 */
-/*                                                                           */
-/*    Weizenbaum, J., (1966) ELIZA - A computer program for the study of     */
-/*    natural language communication between man and machine. Communications */
-/*    of the ACM, 9.1:36-45.                                                 */
-/*                                                                           */
-/* Acknowledgments                                                           */
-/*                                                                           */
-/*    read_atomics/1 and suporting clauses are courtesy of Dr. Michael A.    */
-/*    Covington, AI Programs, University of Georgia, Athens, Georgia from    */
-/*    his forthcoming book, Natural language processing for Prolog           */
-/*    programmers.                                                           */
-/*                                                                           */
-/*    match/2 and its supporting clauses make up the pattern matcher. The    */
-/*    basic code for the pattern matcher was obtained from the book by       */
-/*    R. A. O'Keefe, The craft of Prolog.                                    */
-/*                                                                           */
-/* Requires: Quintus Prolog                                                  */
-/* changed version runs on SWI-PROLOG                                        */
-/*                                                                           */
-/* To run:  ?- consult(eliza).                                               */
-/* To stop: > quit (`>' is the Eliza prompt)                                 */
-/*                                                                           */
-/* Last Revised: April 10, 1992                                              */
-/*                                                                           */
-/*****************************************************************************/
+:- use_module(library(lists)).
 
-/*****************************************************************************/
-% simplification rules
-
-sr([do,not|X],[dont|Y],X,Y).
-sr([can,not|X],[cant|Y],X,Y).
-sr([cannot|X],[cant|Y],X,Y).
-sr([will,not|X],[wont|Y],X,Y).
-sr([dreamed|X],[dreamt|Y],X,Y).
-sr([dreams|X],[dream|Y],X,Y).
-sr([how|X],[what|Y],X,Y).
-sr([when|X],[what|Y],X,Y).
-sr([alike|X],[dit|Y],X,Y).
-sr([same|X],[dit|Y],X,Y).
-sr([certainly|X],[yes|Y],X,Y).
-sr([maybe|X],[perhaps|Y],X,Y).
-sr([deutsch|X],[xfremd|Y],X,Y).
-sr([francais|X],[xfremd|Y],X,Y).
-sr([espanol|X],[xfremd|Y],X,Y).
-sr([machine|X],[computer|Y],X,Y).
-sr([machines|X],[computer|Y],X,Y).
-sr([computers|X],[computer|Y],X,Y).
-sr([am|X],[are|Y],X,Y).
-sr([your|X],[my|Y],X,Y).
-sr([were|X],[was|Y],X,Y).
-sr([me|X],[you|Y],X,Y).
-sr([you,are|X],[im|Y],X,Y).      % im = i'm = i am
-sr([i,am|X],[youre|Y],X,Y).      % youre = you're = you are =\= your
-sr([myself|X],[yourself|Y],X,Y).
-sr([yourself|X],[myself|Y],X,Y).
-sr([mom|X],[mother|Y],X,Y).
-sr([dad|X],[father|Y],X,Y).
-sr([i|X],[you|Y],X,Y).
-sr([you|X],[i|Y],X,Y).
-sr([my|X],[your|Y],X,Y).
-sr([everybody|X],[everyone|Y],X,Y).
-sr([nobody|X],[everyone|Y],X,Y).
+/* --------------------------------------------------------------------- */
+/*                                                                       */
+/*        PRODUIRE_REPONSE(L_Mots,L_Lignes_reponse) :                    */
+/*                                                                       */
+/*        Input : une liste de mots L_Mots representant la question      */
+/*                de l'utilisateur                                       */
+/*        Output : une liste de liste de lignes correspondant a la       */
+/*                 reponse fournie par le bot                            */
+/*                                                                       */
+/*        NB Pour l'instant le predicat retourne dans tous les cas       */
+/*            [  [je, ne, sais, pas, '.'],                               */
+/*               [les, etudiants, vont, m, '\'', aider, '.'],            */
+/*               ['vous le verrez !']                                    */
+/*            ]                                                          */
+/*                                                                       */
+/*        Je ne doute pas que ce sera le cas ! Et vous souhaite autant   */
+/*        d'amusement a coder le predicat que j'ai eu a ecrire           */
+/*        cet enonce et ce squelette de solution !                       */
+/*                                                                       */
+/* --------------------------------------------------------------------- */
 
 
-/*****************************************************************************/
-% Make the rule base modifiable
-%    this is specific to Quintus Prolog
+/*                      !!!    A MODIFIER   !!!                          */
 
-:- dynamic(rules/1).
+produire_reponse([fin],[L1]) :-
+   L1 = [merci, de, m, '\'', avoir, consulte, '.'], !.
 
+produire_reponse(L,Rep) :-
+%   write(L),
+   mclef(M,_), member(M,L),
+   clause(regle_rep(M,_,Pattern,Rep),Body),
+   match_pattern(Pattern,L),
+   call(Body), !.
 
-/*****************************************************************************/
-% The rule base
-%    The format of the rules is:
-%
-% rules([[keyword, importance of keyword],[
-%         [pattern #, [the pattern], last response used,
-%             [response 1],
-%             [response 2],
-%             ...
-%             [response n]]]]).
+produire_reponse(_,[L1,L2, L3]) :-
+   L1 = [je, ne, sais, pas, '.'],
+   L2 = [les, etudiants, vont, m, '\'', aider, '.' ],
+   L3 = ['vous le verrez !'].
 
-rules([[sorry,0],[
-	[1,[_],0,
-		[please,do,not,apologize,.],
-		[apologies,are,not,necessary,.],
-		[what,feelings,do,you,have,when,you,apologize,?],
-		['I',have,told,you,that,apologies,are,not,required,.]]]]).
+match_pattern(Pattern,Lmots) :-
+   nom_vins_uniforme(Lmots,L_mots_unif),
+   sublist(Pattern,L_mots_unif).
 
-rules([[remember,5],[
-	[1,[_,you,remember,Y],0,
-		[do,you,often,think,of,Y,?],
-		[does,thinking,of,Y,bring,anything,else,to,mind,?],
-		[what,else,do,you,remember,?],
-		[why,do,you,remember,Y,just,now,?],
-		[what,in,the,present,situation,reminds,you,of,Y,?],
-		[what,is,the,connection,between,me,and,Y,?]],
-	[2,[_,do,i,remember,Y],0,
-		[did,you,think,'I',would,forget,Y,?],
-		[why,do,you,think,i,should,recall,Y,now,?],
-		[what,about,Y,?],
-		[equal,[what,0]],
-		[you,mentioned,Y,.]],
-	[3,[_],0,
-		[newkey]]]]).
+% CORRECTION 1 : la variable s'appelait L_mots_unif sur une ligne et
+% Lmots_unif sur l'autre. La liste uniformisee n'etait donc jamais
+% transmise a match_pattern_dist.
+match_pattern(LPatterns,Lmots) :-
+   nom_vins_uniforme(Lmots,L_mots_unif),
+   match_pattern_dist([100|LPatterns],L_mots_unif).
 
-rules([[if,3],[
-	[1,[_,if,Y],0,
-		[do,you,think,it,is,likely,that,Y,?],
-		[do,you,wish,that,Y,?],
-		[what,do,you,think,about,Y,?],
-		[really,',',if,Y,?]]]]).
+match_pattern_dist([],_).
+match_pattern_dist([N,Pattern|Lpatterns],Lmots) :-
+   within_dist(N,Pattern,Lmots,Lmots_rem),
+   match_pattern_dist(Lpatterns,Lmots_rem).
 
-rules([[dreamt,4],[
-	[1,[_,you,dreamt,Y],0,
-		[really,',',Y,?],
-		[have,you,ever,fantasied,Y,while,you,were,awake,?],
-		[have,you,dreamt,Y,before,?],
-                [equal,[dream,3]],
-		[newkey]]]]).
-
-rules([[dream,3],[
-	[1,[_],0,
-		[what,does,that,dream,suggest,to,you,?],
-		[do,you,dream,often,?],
-		[what,persons,appear,in,your,dreams,?],
-		[do,you,believe,that,dreaming,has,something,to,do,with,your,problem,?],
-		[newkey]]]]).
-
-rules([[none,0],[
-	[1,[_],0,
-		['I',am,not,sure,'I',understand,you,fully,.],
-		[please,go,on,.],
-		[what,does,that,suggest,to,you,?],
-		[do,you,feel,strongly,about,discussing,such,things,?]]]]).
-
-rules([[perhaps,0],[
-	[1,[_],0,
-		[you,do,not,seem,quite,certain,.],
-		[why,the,uncertain,tone,?],
-		[can,you,not,be,more,positive,?],
-		[you,are,not,sure,?],
-		[do,you,not,know,?]]]]).
-
-rules([[name,15],[
-	[1,[_],0,
-		['I',am,not,interested,in,names,.],
-		['I',have,told,you,before,',','I',do,not,care,about,names,.],
-		[please,continue,.]]]]).
-
-rules([[xfremd,75],[
-	[1,[_],0,
-		['I',am,sorry,',','I',only,speak,'English',.]]]]).
-
-rules([[hello,0],[
-	[1,[_],0,
-		[how,do,you,do,'.','Please',state,your,problem,.]]]]).
-
-rules([[computer,50],[
-	[1,[_],0,
-		[do,computers,worry,you,?],
-		[why,do,you,mention,computers,?],
-		[what,do,you,think,machines,have,to,do,with,your,problem,?],
-		[do,you,not,think,computers,can,help,people,?],
-		[what,about,machines,worries,you,?],
-		[what,do,you,think,about,machines,?]]]]).
-
-rules([[are,0],[
-	[1,[_,are,you,Y],0,
-		[do,you,believe,you,are,Y,?],
-		[would,you,want,to,be,Y,?],
-		[you,wish,'I',would,tell,you,you,are,Y,?],
-                [what,would,it,mean,if,you,were,Y,?],
-		[equal,[what,0]]],
-	[2,[_,are,i,Y],0,
-		[why,are,you,interested,in,whether,'I',am,Y,or,not,?],
-		[would,you,prefer,if,'I',were,not,Y,?],
-		[perhaps,'I',am,Y,in,your,fantasies,.],
-                [do,you,sometimes,think,'I',am,Y,?],
-		[equal,[what,0]]],
-	[3,[_,are,Y],0,
-		[did,you,think,they,might,not,be,Y,?],
-		[would,you,like,it,if,they,were,not,Y,?],
-		[what,if,they,were,not,Y,?],
-		[possibly,they,are,Y,.]],
-	[4,[_],0,
-		[why,do,you,say,am,?],
-		['I',do,not,understand,that,.]]]]).
+within_dist(_,Pattern,Lmots,Lmots_rem) :-
+   prefixrem(Pattern,Lmots,Lmots_rem).
+within_dist(N,Pattern,[_|Lmots],Lmots_rem) :-
+   N > 1, Naux is N-1,
+  within_dist(Naux,Pattern,Lmots,Lmots_rem).
 
 
-rules([[my,0],[
-	[1,[_,my,Y],0,
-		[why,are,you,concerned,over,my,Y,?],
-		[what,about,your,own,Y,?],
-		[are,you,worried,about,someone,elses,Y,?],
-		[really,',',my,Y,?]]]]).
+sublist(SL,L) :-
+   prefix(SL,L), !.
+sublist(SL,[_|T]) :- sublist(SL,T).
 
-rules([[was,2],[
-	[1,[_,was,you,Y],0,
-		[what,if,you,were,Y,?],
-		[do,you,think,you,were,Y,?],
-		[were,you,Y,?],
-		[what,would,it,mean,if,you,were,Y,?],
-                [what,does,Y,suggest,to,you,?],
-		[equal,[what,0]]],
-	[2,[_,you,was,Y],0,
-		[were,you,really,?],
-		[why,do,you,tell,me,you,were,Y,just,now,?],
-		[perhaps,'I',already,knew,you,were,Y,.]],
-	[3,[_,was,i,Y],0,
-		[would,you,like,to,believe,'I',was,Y,?],
-		[what,suggests,that,'I',was,Y,?],
-		[what,do,you,think,?],
-		[perhaps,'I',was,Y,.],
-		[what,if,'I',had,been,Y,?]],
-	[4,[_],0,
-		[newkey]]]]).
+sublistrem(SL,L,Lr) :-
+   prefixrem(SL,L,Lr), !.
+sublistrem(SL,[_|T],Lr) :- sublistrem(SL,T,Lr).
 
-rules([[im,0],[
-        [1,[_,im,_],0,
-		[equal,[i,0]]]]]).
+prefixrem([],L,L).
+prefixrem([H|T],[H|L],Lr) :- prefixrem(T,L,Lr).
 
-rules([[youre,0],[
-        [1,[_,youre,_],0,
-		[equal,[you,0]]]]]).
+nom_vins_uniforme(Lmots,L_mots_unif) :-
+   L1 = Lmots,
+   replace_vin([beaumes,de,venise,2015],beaumes_de_venise_2015,L1,L2),
+   replace_vin([les,chaboeufs,2013],les_chaboeufs_2013,L2,L3),
+   L_mots_unif = L3.
 
-rules([[you,0],[
-	[1,[_,you,cant,Y],0,
-		[how,do,you,know,you,can,not,Y,?],
-		[have,you,tried,?],
-		[perhaps,you,could,Y,now,?],
-		[do,you,really,want,to,be,able,to,Y,?]],
-	[2,[_,you,dont,Y],0,
-		[do,you,not,really,Y,?],
-		[why,do,you,not,Y,?],
-		[do,you,wish,to,be,able,to,Y,?],
-		[does,that,trouble,you,?]],
-	[3,[_,you,feel,Y],0,
-		[tell,me,more,about,such,feelings,.],
-		[do,you,often,feel,Y,?],
-		[do,you,enjoy,feeling,Y,?],
-		[of,what,does,feeling,Y,remind,you,?]],
-        [4,[_,you,was,_],0,
-		[equal,[was,2]]],
-	[5,[_,you,Y,i,_],0,
-		[perhaps,in,your,fantasy,we,Y,each,other,?],
-		[do,you,wish,to,Y,me,?],
-		[you,seem,to,need,to,Y,me,.],
-		[do,you,Y,anyone,else,?]],
-	[6,[_,you,[*,want,need,_],Y],0,
-		[what,would,it,mean,to,you,if,you,got,Y,?],
-		[why,do,you,want,Y,?],
-		[suppose,you,got,Y,soon,?],
-		[what,if,you,never,got,Y,?],
-		[what,would,getting,Y,mean,to,you,?],
-		[what,does,wanting,Y,have,to,do,with,this,discussion,?]],
-	[7,[_,you,[*,feel,think,believe,wish,_],you,Y],0,
-		[do,you,really,think,so,?],
-		[but,you,are,not,sure,you,Y,?],
-		[do,you,really,doubt,you,Y,?]],
-        [8,[_,you,_,[*,feel,think,believe,wish,_],_,i,_],0,
-		[equal,[you,0]]],
-	[9,[_,youre,_,[*,sad,unhappy,depressed,sick,M],_],0,
-		['I',am,sorry,to,hear,you,are,M,.],
-		[do,you,think,coming,here,will,help,you,not,to,be,M,?],
-		['I',am,sure,it,is,not,pleasant,to,be,M,.],
-		[can,you,explain,what,made,you,M,?]],
-	[10,[_,youre,_,[*,happy,elated,glad,better,M],_],0,
-		[how,have,'I',helped,you,to,be,M,?],
-		[has,your,treatment,made,you,M,?],
-		[what,makes,you,M,just,now,?],
-		[can,you,explain,why,you,are,suddenly,M,?]],
-	[11,[_,youre,Y],0,
-		[is,it,because,you,are,Y,that,you,came,to,me,?],
-		[how,long,have,you,been,Y,?],
-		[do,you,believe,it,normal,to,be,Y,?],
-		[do,you,enjoy,being,Y,?]],
-	[12,[X],0,
-		[you,say,X],
-		[can,you,elaborate,on,that,?],
-		[do,you,say,X,for,some,special,reason,?],
-		[that,is,quite,interesting,.]]]]).
+replace_vin(L,X,In,Out) :-
+   append(L,Suf,In), !, Out = [X|Suf].
+replace_vin(_,_,[],[]) :- !.
+replace_vin(L,X,[H|In],[H|Out]) :-
+   replace_vin(L,X,In,Out).
 
-rules([[i,0],[
-        [1,[_,i,remind,you,of,_],0,
-		[equal,[dit,10]]],
-	[2,[_,im,Y],0,
-		[what,makes,you,think,'I',am,Y,?],
-		[does,it,please,you,to,believe,'I',am,Y,?],
-		[do,you,sometimes,wish,you,were,Y,?],
-		[perhaps,you,would,like,to,be,Y,?]],
-	[3,[_,i,Y,you],0,
-		[why,do,you,think,'I',Y,you,?],
-		[you,like,to,think,'I',Y,you,',',do,you,not,?],
-		[what,makes,you,think,'I',Y,you,?],
-		[really,',','I',Y,you,.],
-		[do,you,wish,to,believe,'I',Y,you,?],
-		[suppose,'I',did,Y,you,',',what,would,that,mean,to,you,?],
-		[does,someone,else,believe,'I',Y,you,?]],
-	[4,[_,i,Y],0,
-		[we,were,discussing,you,',',not,me,.],
-		[oh,',',i,Y,.],
-		[you,are,not,really,talking,about,me,',',are,you,?],
-		[what,are,your,feelings,now,?]]]]).
+% ----------------------------------------------------------------%
 
-rules([[yes,0],[
-	[1,[_],0,
-		[you,seem,quite,positive,.],
-		[you,are,sure,?],
-		[i,see,.],
-		[i,understand,.]]]]).
+nom(beaumes_de_venise_2015,'Beaumes-de-Venise 2015').
+nom(les_chaboeufs_2013,'Nuits-Saint-Georges 1er Cru 2013, Les Chaboeufs').
 
-rules([[no,0],[
-	[1,[_],0,
-		[are,you,saying,no,just,to,be,negative,?],
-		[you,are,being,a,bit,negative,.],
-		[why,not,?],
-		[why,no,?]]]]).
+prix(beaumes_de_venise_2015, 12.34).
+prix(les_chaboeufs_2013, 42.35).
 
-rules([[your,2],[
-	[1,[_,your,_,[*,mother,father,brother,sister,children,wife,M],Z],0,
-		[tell,me,more,about,your,family,.],
-		[who,else,in,your,family,Z,?],
-		[your,M,?],
-		[what,else,comes,to,mind,when,you,think,of,your,M,?]],
-	[2,[_,your,Y],0,
-		[your,Y,?],
-		[why,do,you,say,your,Y,?],
-		[does,that,suggest,anything,else,which,belongs,to,you,?],
-		[is,it,important,to,you,that,your,Y,?]]]]).
+bouche(beaumes_de_venise_2015,
+  [ [ 'les aromes de fraise, de violette cotoient les nuances' ],
+    [ 'de baies de genevrier, de sureau et une delicate touche' ],
+    [ 'de fleur d\'oranger. Cette intensite se poursuit en' ],
+    [ 'bouche avec des saveurs juteuses, racees et tres elegantes', '.' ]
+  ]).
+nez(beaumes_de_venise_2015,
+    [ [ nez, intensement, parfume, '.' ]
+]).
+description(beaumes_de_venise_2015,
+    [ [ 'vignoble situe au sud-est des Dentelles de Montmirail', '.' ],
+      [ 'grand vin', '.' ]
+]).
 
-rules([[memory,0],[
-	[1,[_,your,Y],0,
-		[lets,discuss,further,why,your,Y,.],
-		[earlier,you,said,your,Y,.],
-		[but,your,Y,?],
-		[does,that,have,anything,to,do,with,the,fact,that,your,Y,?]]]]).
+mclef(bouche,10).
+mclef(nez,10).
+mclef(prix,10).
+mclef(vin,5).
+mclef(vins,5).
 
-rules([[can,0],[
-	[1,[_,can,i,Y],0,
-		[you,believe,'I',can,Y,',',do,you,not,?],
-		[equal,[what,0]],
-		[you,want,me,to,be,able,to,Y,?],
-		[perhaps,you,would,like,to,be,able,to,Y,yourself,?]],
-	[2,[_,can,you,Y],0,
-		[whether,or,not,you,can,Y,depends,on,you,more,than,on,me,.],
-		[do,you,want,to,be,able,to,Y,?],
-                [perhaps,you,do,not,want,to,Y,.],
-		[equal,[what,0]]]]]).
 
-rules([[what,0],[
-	[1,[_],0,
-		[why,do,you,ask,?],
-		[does,that,question,interest,you,?],
-		[what,is,it,you,really,want,to,know,?],
-		[are,such,questions,much,on,your,mind,?],
-		[what,answer,would,please,you,most,?],
-		[what,do,you,think,?],
-		[what,comes,to,your,mind,when,you,ask,that,?],
-		[have,you,asked,such,questions,before,?],
-		[have,you,asked,anyone,else,?]]]]).
+% ----------------------------------------------------------------%
 
-rules([[because,0],[
-	[1,[_],0,
-		[is,that,the,real,reason,?],
-		[do,any,other,reasons,not,come,to,mind,?],
-		[does,that,reason,seem,to,explain,anything,else,?],
-		[what,other,reasons,might,there,be,?]]]]).
+regle_rep(bouche,1,
+  [ que, donne, le, Vin, en, bouche ],
+  Rep ) :-
 
-rules([[why,0],[
-	[1,[_,why,dont,i,Y],0,
-		[do,you,believe,'I',do,not,Y,?],
-		[perhaps,'I',will,Y,in,good,time,.],
-		[should,you,Y,yourself,?],
-                [you,want,me,to,Y,?],
-		[equal,[what,0]]],
-	[2,[_,why,cant,you,Y],0,
-		[do,you,think,you,should,be,able,to,Y,?],
-		[do,you,want,to,be,able,to,Y,?],
-		[do,you,believe,this,will,help,you,to,Y,?],
-                [have,you,any,idea,why,you,can,not,Y,?],
-		[equal,[what,0]]]]]).
+     bouche(Vin,Rep).
 
-rules([[everyone,2],[
-	[1,[_,[*,everyone,everybody,nobody,noone,M],_],0,
-		[really,',',M,?],
-		[surely,not,M,?],
-		[can,you,think,of,anyone,in,particular,?],
-		[who,',',for,example,?],
-		[you,are,thinking,of,a,very,special,person,?],
-		[who,',',may,i,ask,?],
-		[someone,special,perhaps,?],
-		[you,have,a,paticular,person,in,mind,',',do,you,not,?],
-		[who,do,you,think,you,are,talking,about,?]]]]).
+% ----------------------------------------------------------------%
 
-rules([[always,1],[
-	[1,[_],0,
-		[can,you,think,of,a,specific,example,?],
-		[when,?],
-		[what,incident,are,you,thinking,of,?],
-		[really,',',always,?]]]]).
+regle_rep(vins,2,
+  [ auriez, vous, des, vins, entre, X, et, Y, eur ],
+  Rep) :-
 
-rules([[like,10],[
-        [1,[_,[*,im,youre,am,is,are,was,_],_,like,_],0,
-		[equal,[dit,10]]],
-	[2,[_],0,
-		[newkey]]]]).
+     lvins_prix_min_max(X,Y,Lvins),
+     rep_lvins_min_max(Lvins,Rep).
 
-rules([[dit,10],[
-	[1,[_],0,
-		[in,what,way,?],
-		[what,resemblance,do,you,see,?],
-		[what,does,that,similarity,suggest,to,you,?],
-		[what,other,connections,do,you,see,?],
-		[what,so,you,suppose,that,resemblance,means,?],
-		[what,is,the,connection,',',do,you,suppose,?],
-		[could,there,really,be,some,connection,?],
-		[how,?]]]]).
+rep_lvins_min_max([], [[ non, '.' ]]).
+rep_lvins_min_max([H|T], [ [ oui, '.', je, dispose, de ] | L]) :-
+   rep_litems_vin_min_max([H|T],L).
 
-rules([[quit,100],[
-	[1,[_],0,
-		[goodbye,.,'My',secretary,will,send,you,a,bill,.]]]]).
+rep_litems_vin_min_max([],[]) :- !.
+rep_litems_vin_min_max([(V,P)|L], [Irep|Ll]) :-
+   nom(V,Appellation),
+   Irep = [ '- ', Appellation, '(', P, ' EUR )' ],
+   rep_litems_vin_min_max(L,Ll).
+
+prix_vin_min_max(Vin,P,Min,Max) :-
+   prix(Vin,P),
+   Min =< P, P =< Max.
+
+lvins_prix_min_max(Min,Max,Lvins) :-
+   findall( (Vin,P) , prix_vin_min_max(Vin,P,Min,Max), Lvins ).
+
+
+
+
+/* --------------------------------------------------------------------- */
+/*                                                                       */
+/*          CONVERSION D'UNE QUESTION DE L'UTILISATEUR EN                */
+/*                        LISTE DE MOTS                                  */
+/*                                                                       */
+/* --------------------------------------------------------------------- */
+
+% lire_question(L_Mots)
+
+lire_question(LMots) :- read_atomics(LMots).
+
 
 
 /*****************************************************************************/
@@ -440,7 +171,9 @@ rules([[quit,100],[
 
 my_char_type(46,period) :- !.
 my_char_type(X,alphanumeric) :- X >= 65, X =< 90, !.
-my_char_type(X,alphanumeric) :- X >= 97, X =< 123, !.
+% CORRECTION 2 : la borne etait 123, ce qui rangeait l'accolade '{'
+% (code 123) parmi les lettres. Les minuscules vont de 97 (a) a 122 (z).
+my_char_type(X,alphanumeric) :- X >= 97, X =< 122, !.
 my_char_type(X,alphanumeric) :- X >= 48, X =< 57, !.
 my_char_type(X,whitespace) :- X =< 32, !.
 my_char_type(X,punctuation) :- X >= 33, X =< 47, !.
@@ -468,16 +201,62 @@ lower_case(X,X).
 %  Reads a line of input into String as a list of ASCII codes,
 %  with all capital letters changed to lower case.
 
+% CORRECTION 3 : les lettres accentuees n'etaient pas reconnues comme
+% des lettres et coupaient les mots ("presente" avec un accent donnait
+% trois morceaux). Chaque caractere lu passe maintenant par sans_accent/2.
 read_lc_string(String) :-
 	get0(FirstChar),
 	lower_case(FirstChar,LChar),
-	read_lc_string_aux(LChar,String).
+	sans_accent(LChar,NChar),
+	read_lc_string_aux(NChar,String).
 
 read_lc_string_aux(10,[]) :- !.  % end of line
 
-read_lc_string_aux(-1,[]) :- !.  % end of file
+% CORRECTION 4 : en fin de fichier (code -1), la liste vide etait
+% renvoyee et la boucle principale ne s'arretait jamais. La fin de
+% fichier est maintenant traitee comme si l'utilisateur avait tape "fin".
+read_lc_string_aux(-1,[32,102,105,110]) :- !.  % end of file : " fin"
 
 read_lc_string_aux(LChar,[LChar|Rest]) :- read_lc_string(Rest).
+
+
+/*****************************************************************************/
+% sans_accent(+C,?N)
+%   Si C est le code d'une lettre accentuee, N est le code de la lettre
+%   minuscule sans accent correspondante. Sinon N=C.
+%   (ajoute pour la CORRECTION 3)
+
+sans_accent(224,97)  :- !.   % a accent grave
+sans_accent(226,97)  :- !.   % a accent circonflexe
+sans_accent(228,97)  :- !.   % a trema
+sans_accent(231,99)  :- !.   % c cedille
+sans_accent(232,101) :- !.   % e accent grave
+sans_accent(233,101) :- !.   % e accent aigu
+sans_accent(234,101) :- !.   % e accent circonflexe
+sans_accent(235,101) :- !.   % e trema
+sans_accent(238,105) :- !.   % i accent circonflexe
+sans_accent(239,105) :- !.   % i trema
+sans_accent(244,111) :- !.   % o accent circonflexe
+sans_accent(246,111) :- !.   % o trema
+sans_accent(249,117) :- !.   % u accent grave
+sans_accent(251,117) :- !.   % u accent circonflexe
+sans_accent(252,117) :- !.   % u trema
+sans_accent(192,97)  :- !.   % A accent grave
+sans_accent(194,97)  :- !.   % A accent circonflexe
+sans_accent(196,97)  :- !.   % A trema
+sans_accent(199,99)  :- !.   % C cedille
+sans_accent(200,101) :- !.   % E accent grave
+sans_accent(201,101) :- !.   % E accent aigu
+sans_accent(202,101) :- !.   % E accent circonflexe
+sans_accent(203,101) :- !.   % E trema
+sans_accent(206,105) :- !.   % I accent circonflexe
+sans_accent(207,105) :- !.   % I trema
+sans_accent(212,111) :- !.   % O accent circonflexe
+sans_accent(214,111) :- !.   % O trema
+sans_accent(217,117) :- !.   % U accent grave
+sans_accent(219,117) :- !.   % U accent circonflexe
+sans_accent(220,117) :- !.   % U trema
+sans_accent(X,X).
 
 
 /*****************************************************************************/
@@ -578,16 +357,21 @@ extract_atomics_aux([],[]).
 
 /*****************************************************************************/
 % clean_string(+String,-Cleanstring)
-%  removes all punctuation characters from String and return Cleanstring
+%  replaces all punctuation characters of String by a space
+%
+% CORRECTION 5 : les signes de ponctuation etaient supprimes, ce qui
+% collait les mots entre eux ("Nuits-Saint-Georges" devenait
+% nuitssaintgeorges et "d'autres" devenait dautres). Ils sont maintenant
+% remplaces par un espace (code 32) : on obtient [nuits,saint,georges]
+% et [d,autres]. Le predicat est aussi reecrit en trois clauses, avec un
+% cas de base pour la chaine vide qui manquait.
 
-clean_string([C|Chars],L) :-
-	my_char_type(C,punctuation),
-	clean_string(Chars,L), !.
+clean_string([],[]).
+clean_string([C|Chars],[32|L]) :-
+	my_char_type(C,punctuation), !,
+	clean_string(Chars,L).
 clean_string([C|Chars],[C|L]) :-
-	clean_string(Chars,L), !.
-clean_string([C|[]],[]) :-
-	my_char_type(C,punctuation), !.
-clean_string([C|[]],[C]).
+	clean_string(Chars,L).
 
 
 /*****************************************************************************/
@@ -601,284 +385,115 @@ read_atomics(ListOfAtomics) :-
 	extract_atomics(Cleanstring,ListOfAtomics).
 
 
-/****************************************************************************/
-% isalist(+List)
-%    checks if List is actually a list
 
-isalist([_|_]).
+/* --------------------------------------------------------------------- */
+/*                                                                       */
+/*        ECRIRE_REPONSE : ecrit une suite de lignes de texte            */
+/*                                                                       */
+/* --------------------------------------------------------------------- */
 
+ecrire_reponse(L) :-
+   nl, write('GGS :'),
+   ecrire_li_reponse(L,1,1).
 
-/****************************************************************************/
-% member(?Element,+List)
-%    checks if Element is in List
-% (FS) SWI-Prolog built-in predicate
+% ecrire_li_reponse(Ll,M,E)
+% input : Ll, liste de listes de mots (tout en minuscules)
+%         M, indique si le premier caractere du premier mot de
+%            la premiere ligne doit etre mis en majuscule (1 si oui, 0 si non)
+%         E, indique le nombre d'espaces avant ce premier mot
 
-%member(X,[X|_]).
-%member(X,[_|T]) :- member(X,T).
+ecrire_li_reponse([],_,_) :-
+    nl.
 
+ecrire_li_reponse([Li|Lls],Mi,Ei) :-
+   ecrire_ligne(Li,Mi,Ei,Mf),
+   ecrire_li_reponse(Lls,Mf,2).
 
-/****************************************************************************/
-% append(?List1, ?List2, ?List3)
-%    appends List2 on the end of List1 and returns it as List3
-% (FS) SWI-Prolog built-in predicate
+% ecrire_ligne(Li,Mi,Ei,Mf)
+% input : Li, liste de mots a ecrire
+%         Mi, Ei booleens tels que decrits ci-dessus
+% output : Mf, booleen tel que decrit ci-dessus a appliquer
+%          a la ligne suivante, si elle existe
 
-%append([],L,L).
-%append([X|L1],L2,[X|L3]) :- append(L1,L2,L3).
+ecrire_ligne([],M,_,M) :-
+   nl.
 
+ecrire_ligne([M|L],Mi,Ei,Mf) :-
+   ecrire_mot(M,Mi,Maux,Ei,Eaux),
+   ecrire_ligne(L,Maux,Eaux,Mf).
 
-/****************************************************************************/
-% flatten(+List,-FlatList)
-%    flattens List with sublists into FlatList
-% (FS) SWI-Prolog built-in predicate
+% ecrire_mot(M,B1,B2,E1,E2)
+% input : M, le mot a ecrire
+%         B1, indique s'il faut une majuscule (1 si oui, 0 si non)
+%         E1, indique s'il faut un espace avant le mot (1 si oui, 0 si non)
+% output : B2, indique si le mot suivant prend une majuscule
+%          E2, indique si le mot suivant doit etre precede d'un espace
 
-%flatten([],[]).
-%flatten([H|T],[H|T2]) :- \+ isalist(H),
-%                         flatten(T,T2).
-%flatten([H|T],L) :- isalist(H),
-%                    flatten(H,A),
-%                    flatten(T,B),
-%                    append(A,B,L).
+% CORRECTION 6 : le point etait ecrit suivi d'un espace ('. '), puis le
+% mot suivant ajoutait le sien, d'ou deux espaces apres chaque point.
+ecrire_mot('.',_,1,_,1) :-
+   write('.'), !.
+ecrire_mot('\'',X,X,_,0) :-
+   write('\''), !.
+% CORRECTION 7 : la virgule etait precedee d'un espace ("complexe , intense").
+% Elle est maintenant collee au mot qui la precede.
+ecrire_mot(',',X,X,_,1) :-
+   write(','), !.
+% CORRECTION 8 : pour mettre une majuscule, le code retirait 32 au premier
+% caractere sans verifier que c'etait une lettre minuscule. Un mot qui
+% commencait par une majuscule, un chiffre, un tiret ou une parenthese
+% etait abime ('Nuits' devenait '.uits', 42 devenait 2). La majuscule
+% n'est maintenant appliquee qu'aux lettres de a (97) a z (122).
+ecrire_mot(M,1,0,E,1) :-
+   name(M,[C|L]),
+   C >= 97, C =< 122, !,
+   D is C - 32,
+   name(N,[D|L]),
+   espace(E), write(N).
+ecrire_mot(M,_,0,E,1) :-
+   espace(E), write(M).
 
-
-/****************************************************************************/
-% last_member(-Last,+List)
-%    returns the last element of List in Last
-
-last_member(End,List) :- append(_,[End],List).
-
-
-/****************************************************************************/
-% findnth(+List,+Number,-Element)
-%    returns the Nth member of List in Element
-
-findnth([E|_],1,E).
-findnth([_|T],N,T1) :- V is N - 1,
-                       findnth(T,V,T1).
-
-
-/****************************************************************************/
-% replace(+Element1,+List1,+Element2,-List2)
-%    replaces all instances of Element1 in List1 with Element2 and returns
-%       the new list as List2
-%    does not replace variables in List1 with Element1
-
-replace(_,[],_,[]).
-replace(X,[H|T],A,[A|T2]) :- nonvar(H), H = X, !, replace(X,T,A,T2).
-replace(X,[H|T],A,[H|T2]) :- replace(X,T,A,T2).
-
-
-/****************************************************************************/
-% simplify(+List,-Result)
-%   implements non-overlapping simplification
-%   simplifies List into Result
-
-simplify(List,Result) :- sr(List,Result,X,Y), !,
-			 simplify(X,Y).
-simplify([W|Words],[W|NewWords]) :- simplify(Words,NewWords).
-simplify([],[]).
+espace(0).
+espace(N) :- N>0, Nn is N-1, write(' '), espace(Nn).
 
 
-/****************************************************************************/
-% match(+MatchRule,+InputList)
-%    matches the MatchRule with the InputList. If they match, the variables
-%    in the MatchRule are instantiated to one of three things:
-%       an empty list
-%       a single word
-%       a list of words
+/* --------------------------------------------------------------------- */
+/*                                                                       */
+/*                            TEST DE FIN                                */
+/*                                                                       */
+/* --------------------------------------------------------------------- */
 
-match(A,C) :- match_aux1(A,C),!.
-match(A,C) :- match_aux2(A,C).
-
-match_aux1(A,C) :-
-	member([*|T],A),
-	nonvar(T),
-	member(Tm,T),
-	nonvar(Tm),
-	replace([*|T],A,Tm,B),
-	match_aux2(B,C),
-	!, last_member(L,T), L = Tm.
-
-match_aux2([],[]).
-match_aux2([Item|Items],[Word|Words]) :-
-	match_aux3(Item,Items,Word,Words),!.
-match_aux2([Item1,Item2|Items],[Word|Words]) :-
-	var(Item1),
-	nonvar(Item2),
-	Item2 == Word,!,
-	match_aux2([Item1,Item2|Items],[[],Word|Words]).
-match_aux2([Item1,Item2|Items],[Word|Words]) :-
-	var(Item1),
-	var(Item2),!,
-	match_aux2([Item1,Item2|Items],[[],Word|Words]).
-match_aux2([[]],[]).
-
-match_aux3(Word,Items,Word,Words) :-
-	match_aux2(Items,Words), !.
-match_aux3([Word|Seg],Items,Word,Words0) :-
-	append(Seg,Words1,Words0),
-	match_aux2(Items,Words1).
+% CORRECTION 9 : le test etait member(fin,L). Toute question contenant le
+% mot "fin" arretait donc le bot, par exemple "je cherche un vin fin".
+% Le dialogue ne se termine plus que si la question est exactement "fin".
+fin(L) :- L == [fin].
 
 
-/****************************************************************************/
-% makecomment(+KeyWordList,+InputList,-Comment)
-%    returns ELIZA's Comment to the InputList based on the KeyWordList
-%    takes care of special keywords 'your', and 'memory', which require
-%       additional processing before a comment can be generated
+/* --------------------------------------------------------------------- */
+/*                                                                       */
+/*                         BOUCLE PRINCIPALE                             */
+/*                                                                       */
+/* --------------------------------------------------------------------- */
 
-makecomment([[your,2]|T],InputList,Comment) :-
-	assertz(mem(InputList)),
-	rules([[your,2],Reassembly]),
-	mc_aux([[your,2]|T],Reassembly,InputList,Comment),!.
-makecomment([[memory,0]|T],_,Comment) :-
-	retract(mem(I2)),
-	retractall(mem(I2)),
-	rules([[memory,0],Reassembly]),
-	mc_aux([[memory,0]|T],Reassembly,I2,Comment),!.
-makecomment([[memory,0]|T],InputList,Comment) :-
-	\+ retract(mem(_)),!,
-	makecomment(T,InputList,Comment).
-makecomment([Keyword|T],InputList,Comment) :-
-	rules([Keyword,Reassembly]),
-	mc_aux([Keyword|T],Reassembly,InputList,Comment),!.
-makecomment([_|T],InputList,Comment) :-
-	makecomment(T,InputList,Comment),!.
+grandgousier :-
+
+   nl, nl, nl,
+   write('Bonjour, je suis Grandgousier, GGS pour les intimes,'), nl,
+   write('conseiller en vin. En quoi puis-je vous etre utile ?'),
+   nl, nl,
+
+   repeat,
+      write('Vous : '),
+      lire_question(L_Mots),
+      produire_reponse(L_Mots,L_ligne_reponse),
+      ecrire_reponse(L_ligne_reponse),
+   fin(L_Mots), !.
 
 
-mc_aux(KeyWordList,[[DRuleNum,MatchRule,N|T]|_],InputList,Comment) :-
-	match(MatchRule,InputList),
-	mc_aux2(KeyWordList,DRuleNum,N,T,InputList,Comment),!.
-mc_aux(KeyWordList,[_|T],InputList,Comment) :-
-	mc_aux(KeyWordList,T,InputList,Comment).
-mc_aux(_,[],_,_) :- !,fail.
+/* --------------------------------------------------------------------- */
+/*                                                                       */
+/*             ACTIVATION DU PROGRAMME APRES COMPILATION                 */
+/*                                                                       */
+/* --------------------------------------------------------------------- */
 
-mc_aux2(KeyWordList,DRuleNum,N,T,InputList,Comment) :-
-	length(T,TLen),
-	N < TLen, !,
-	NewN is N + 1,
-	findnth(T,NewN,Mn),
-	mc_aux3(KeyWordList,DRuleNum,N,NewN,Mn,InputList,Comment).
-mc_aux2(KeyWordList,DRuleNum,N,T,InputList,Comment) :-
-	member(Mn,T),
-	mc_aux3(KeyWordList,DRuleNum,N,0,Mn,InputList,Comment).
-
-
-mc_aux3([Keyword|T],DRuleNum,N,NewN,[equal,MnT],InputList,Comment) :-
-	!,
-	updaterule(Keyword,DRuleNum,N,NewN),
-	makecomment([MnT|T],InputList,Comment).
-mc_aux3([Keyword|T],DRuleNum,N,NewN,[newkey],InputList,Comment) :-
-	!,
-	updaterule(Keyword,DRuleNum,N,NewN),
-	makecomment(T,InputList,Comment).
-mc_aux3([Keyword|_],DRuleNum,N,NewN,Mn,_,Mn) :-
-	updaterule(Keyword,DRuleNum,N,NewN).
-
-
-/****************************************************************************/
-% process_input(+Input_List,+[],?Output)
-%     returns part of input after a comma, or
-%             part of input before a period
-
-process_input([],L,L).
-process_input(['.'|_],L,L) :- findkeywords(L,K), length(K,Kl), Kl >= 3,!.
-process_input(['.'|T],_,L) :- !, process_input(T,[],L).
-process_input([','|_],L,L) :- findkeywords(L,K), length(K,Kl), Kl >= 3,!.
-process_input([','|T],_,L) :- !, process_input(T,[],L).
-process_input([H|T],S,L) :- append(S,[H],S2), process_input(T,S2,L).
-
-
-/****************************************************************************/
-% findkeywords(+InputList,?KeyWordList)
-%    returns a list with the keywords in the input list
-%    if no keywords are found returns a list with keywords 'memory' and 'none'
-
-findkeywords([],[[memory,0],[none,0]]).
-findkeywords([H|T],[[H,I]|T1]) :- rules([[H,I]|_]), !, findkeywords(T,T1).
-findkeywords([_|T],T1) :- findkeywords(T,T1).
-
-
-/****************************************************************************/
-% sortkeywords(+KeyWordList,?SortedList)
-%    returns a list with the keywords sorted according to their importance
-%    this routine implements a simple bubble sort, customized for this
-%    application
-
-sortkeywords(X,Y) :- sort_aux(X,A,1), !, sortkeywords(A,Y).
-sortkeywords(X,Y) :- sort_aux(X,Y,_).
-
-sort_aux([],[],0).
-sort_aux([X],[X],0).
-sort_aux([[A,X],[B,Y]|T],[[B,Y],[A,X]|T],1) :- X < Y.
-sort_aux([X,Y|T],[X|T2],S) :- sort_aux([Y|T],T2,S).
-
-
-/****************************************************************************/
-% updaterule(+KeyList,+DRuleNum,+N,+NewN)
-%    updates a rule by changing the number of the reassembly rule associated
-%       with a decomposition rule. The main rule to modify is indicated by
-%       KeyList. The decomposition rule within the main rule is indicated by
-%       DRuleNum. N is the previous reassembly rule used. NewN is the new
-%       one used. N is updated to NewN so that next time a different reassembly
-%       (actually the next in sequence) in used.
-
-updaterule(KeyList,DRuleNum,N,NewN) :-
-	retract(rules([KeyList,Rt])),
-	replace([DRuleNum,A,N|T],Rt,[DRuleNum,A,NewN|T],Rt2),
-	assertz(rules([KeyList,Rt2])).
-
-
-/****************************************************************************/
-% writecomment(+CommentList)
-%    prints the elements of CommentList. First Characater of first element is
-%       converted to uppercase befor printing
-
-writecomment([]).
-writecomment(['I'|T]) :- !, write('I'), writecomment_aux(T).
-writecomment([H|T]) :- !,
-	name(H,[C|L]),
-	D is C - 32,
-        name(Z,[D|L]),
-	write(Z),
-	writecomment_aux(T).
-
-writecomment_aux([]).
-writecomment_aux([H|T]) :-
-	name(H,[C]),
-	my_char_type(C,punctuation), !,
-	write(H),
-	writecomment_aux(T).
-writecomment_aux([H|T]) :-
-	write(' '),
-	write(H),
-	writecomment_aux(T).
-
-
-/****************************************************************************/
-% quittime(+InputList)
-%    checks if the atom 'quit' is in the InputList
-
-quittime(X) :- member('quit',X).
-
-
-/****************************************************************************/
-% eliza
-%    main routine of ELIZA
-
-eliza :-
-%	reconsult('eliza.rls'),
-	retractall(mem(_)),nl,nl,
-        write('Hello. I am ELIZA. How can I help you?'),nl,write('> '),
-	repeat,
-	   read_atomics(Input),nl,
-           process_input(Input,[],Input2),
-           simplify(Input2,Input3),
-           findkeywords(Input3,KeyWords),
-           sortkeywords(KeyWords,KeyWords2),
-           makecomment(KeyWords2,Input3,Comment),
-           flatten(Comment,Comment2),
-           writecomment(Comment2),nl,write('> '),
-           quittime(Input3),
-           !.
-
-
-:- eliza,nl,nl.
+:- grandgousier.
