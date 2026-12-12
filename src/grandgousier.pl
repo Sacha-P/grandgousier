@@ -93,7 +93,7 @@ uniformiser([M|L],[M|Lu]) :-
    uniformiser(L,Lu).
 
 % plus_long_alias(L,Terme,Reste) : Terme est l'entite designee par le
-% plus long alias qui commence la liste L ; Reste est la suite de L
+% plus long alias qui commence la liste L, Reste est la suite de L
 
 plus_long_alias(L,Terme,Reste) :-
    findall(N-T-R,
@@ -673,7 +673,7 @@ sans_accent(X,X).
 
 /*****************************************************************************/
 % extract_word(+String,-Rest,-Word) (final version)
-%  Extracts the first Word from String; Rest is rest of String.
+%  Extracts the first Word from String, Rest is rest of String.
 %  A word is a series of contiguous letters, or a series
 %  of contiguous digits, or a single special character.
 %  Assumes String does not begin with whitespace.

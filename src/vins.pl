@@ -6,8 +6,7 @@
 /*   appellations, les vins et les accords avec les plats. Il ne         */
 /*   contient aucun raisonnement. Il est charge par grandgousier.pl.     */
 /*                                                                       */
-/*   Les textes viennent du catalogue des Ets. Grafe Lecocq. Ils sont    */
-/*   ecrits sans accents, comme dans l'enonce.                           */
+/*   Les textes viennent du catalogue des Ets. Grafe Lecocq.             */
 /*                                                                       */
 /* --------------------------------------------------------------------- */
 
@@ -350,7 +349,7 @@ alias(polyanthas_2010, [les, polyanthas]).
 alias(polyanthas_2010, [polyanthas]).
 description(polyanthas_2010,
   [ [ 'Le merlot affectionne tout particulierement les sols de sables' ],
-    [ 'et de graves de cette petite propriete de 4 Ha ; il y exprime' ],
+    [ 'et de graves de cette petite propriete de 4 Ha, il y exprime' ],
     [ 'toute sa rondeur, son opulence. Les saveurs truffees, fruitees' ],
     [ 'et epicees de l\'attaque font place a une note chocolatee en' ],
     [ 'finale. Le style est onctueux, rond et soyeux, avec une' ],
