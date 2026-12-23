@@ -139,53 +139,66 @@
 \begin{frame}{Architecture globale}
     \vfill
     \centering
-    \begin{tikzpicture}[scale=0.95, transform shape]
-        % Légende discrète
-        \node[skbox, minimum height=0.45cm, inner sep=4pt, font=\scriptsize] at (2.2, 5.25) {Gardé intact};
-        \node[fixbox, minimum height=0.45cm, inner sep=4pt, font=\scriptsize] at (6.5, 5.25) {Corrigé (9 bugs)};
-        \node[ourbox, minimum height=0.45cm, inner sep=4pt, font=\scriptsize] at (11.1, 5.25) {Écrit par nous};
-
-        % Cadre grandgousier.pl
-        \draw[rounded corners=6pt, draw=bordercolor, fill=surfacecolor!40, line width=0.8pt]
-            (0, 0.1) rectangle (9.5, 4.7);
-        \node[anchor=north west, font=\semiboldfont\footnotesize, text=unamurdarkgreen]
-            at (0.25, 4.58) {\texttt{grandgousier.pl}};
-
-        % Cadre vins.pl
-        \draw[rounded corners=6pt, draw=unamurgreen, fill=unamurexamplebg!40, line width=0.9pt]
-            (10.1, 0.1) rectangle (13.6, 4.7);
-        \node[anchor=north west, font=\semiboldfont\footnotesize, text=unamurdarkgreen]
-            at (10.35, 4.58) {\texttt{vins.pl}};
-
-        % Blocs I/O
-        \node[skbox, text width=2.45cm] (b) at (1.5, 3.55) {\texttt{grandgousier/0}\\\scriptsize boucle \texttt{repeat}};
-        \node[fixbox, text width=2.55cm] (r) at (4.75, 3.55) {\texttt{read\_atomics/1}\\\scriptsize +4 corrections};
-        \node[fixbox, text width=2.65cm] (w) at (7.95, 3.55) {\texttt{ecrire\_reponse/1}\\\scriptsize +3 corrections};
-
-        % Pipeline
-        \node[darkbox, text width=8.7cm, minimum height=0.95cm] (p) at (4.75, 2.05)
-            {\texttt{produire\_reponse/2} — Notre pipeline};
-
-        % Règles & Mémoire
-        \node[ourbox, text width=4.0cm] (reg) at (2.45, 0.78) {\textbf{13 mots-clefs · 28 règles}};
-        \node[ourbox, text width=4.0cm] (mem) at (7.05, 0.78) {\textbf{Mémoire} \texttt{memoire\_vins/2}};
-
-        % Base de faits
-        \node[softbox, draw=unamurgreen, fill=white, text width=2.9cm, minimum height=3.35cm] (kb) at (11.85, 2.15) {%
-            \textbf{Faits seuls}\\[8pt]
-            \scriptsize
-            11 vins rouges\\[4pt]
-            3 régions\\[4pt]
-            12 appellations\\[4pt]
-            Plats \& accords%
+    \begin{tikzpicture}[scale=0.96, transform shape]
+        % Légende minimaliste en haut (pastilles fines, sans tikz imbriqué)
+        \node[font=\footnotesize, text=mutedcolor] at (0, 3.85) {%
+            {\color{unamurgrey}\textbullet}\; Gardé intact
+            \hspace{0.85cm}%
+            {\color{unamurwarm}\textbullet}\; Corrigé (9 bugs)
+            \hspace{0.85cm}%
+            {\color{unamurdarkgreen}\textbullet}\; Écrit par nous
         };
 
-        \draw[arrmuted] (b) -- (r);
-        \draw[arr] (r.south) -- (p.north -| r.south);
-        \draw[arr] (p.north -| w.south) -- (w.south);
-        \draw[arr] (p.south -| reg.north) -- (reg.north);
-        \draw[arr] (p.south -| mem.north) -- (mem.north);
-        \draw[arr, <->] (9.5, 2.05) -- (10.1, 2.05);
+        % Ligne principale : flux de la conversation (gauche -> droite)
+        \node[fixbox, text width=3.1cm, minimum height=1.15cm] (read) at (-4.6, 1.55) {%
+            \textbf{\texttt{read\_atomics/1}}\\[2pt]
+            \scriptsize Lecture (+4 corr.)
+        };
+
+        \node[darkbox, text width=4.1cm, minimum height=1.25cm] (core) at (0, 1.55) {%
+            {\small\texttt{produire\_reponse/2}}\\[3pt]
+            \normalfont\scriptsize Notre pipeline symbolique
+        };
+
+        \node[fixbox, text width=3.1cm, minimum height=1.15cm] (write) at (4.6, 1.55) {%
+            \textbf{\texttt{ecrire\_reponse/1}}\\[2pt]
+            \scriptsize Écriture (+3 corr.)
+        };
+
+        % Flèches du flux principal
+        \draw[arr] (read.east) -- (core.west);
+        \draw[arr] (core.east) -- (write.west);
+
+        % Boucle principale grandgousier/0 en arc épuré au-dessus
+        \draw[arrmuted, dashed, rounded corners=6pt]
+            (write.north) -- ++(0, 0.58)
+            -| node[pos=0.25, above=3pt, font=\scriptsize, text=unamurgrey]{%
+                boucle \texttt{grandgousier/0} (\texttt{repeat}, \texttt{fin/1} corrigé)%
+            } (read.north);
+
+        % 3 piliers propres en dessous (même hauteur exacte et alignés)
+        \node[ourbox, text width=3.85cm, minimum height=1.55cm] (rules) at (-4.35, -1.15) {%
+            \textbf{Règles}\\[4pt]
+            \scriptsize 13 \texttt{mclef} · 28 \texttt{regle\_rep}\\[4pt]
+            \tiny\color{mutedcolor} \texttt{grandgousier.pl}
+        };
+
+        \node[ourbox, text width=3.85cm, minimum height=1.55cm] (mem) at (0, -1.15) {%
+            \textbf{Mémoire}\\[4pt]
+            \scriptsize \texttt{memoire\_vins/2} (dynamique)\\[4pt]
+            \tiny\color{mutedcolor} \texttt{grandgousier.pl}
+        };
+
+        \node[ourbox, fill=white, draw=unamurgreen, line width=1.1pt, text width=3.85cm, minimum height=1.55cm] (kb) at (4.35, -1.15) {%
+            \textbf{Base de faits}\\[4pt]
+            \scriptsize 11 vins · 3 régions · 12 app.\\[4pt]
+            \tiny\semiboldfont\color{unamurgreen} \texttt{vins.pl} (fichier séparé)
+        };
+
+        % Liaisons orthogonales propres entre le cœur et les 3 piliers
+        \draw[arr, <->] (core.south) -- (mem.north);
+        \draw[arr] (rules.north) -- ++(0, 0.55) -| ([xshift=-1.0cm]core.south);
+        \draw[arr] (kb.north) -- ++(0, 0.55) -| ([xshift=1.0cm]core.south);
     \end{tikzpicture}
     \vfill
 \end{frame}
@@ -216,92 +229,96 @@
 % ==============================================================================
 \section{Structures de données}
 
-\begin{frame}{Séparer les faits du moteur}
+\begin{frame}{Deux fichiers : faits et moteur}
     \vfill
     \centering
     \begin{tikzpicture}[node distance=2.2cm]
-        \node[ourbox, text width=4.6cm, minimum height=3.1cm] (kb) {%
-            {\normalsize\bfseries\texttt{vins.pl}}\\[8pt]
-            \small Base de faits uniquement\\[10pt]
+        \node[ourbox, text width=4.8cm, minimum height=3.2cm] (kb) {%
+            {\normalsize\bfseries\texttt{vins.pl}}\\[6pt]
+            \small Base de faits uniquement\\[12pt]
             \footnotesize
             11 vins · 3 régions\\
             12 appellations · plats
         };
-        \node[darkbox, text width=4.6cm, minimum height=3.1cm, right=of kb] (eng) {%
-            {\normalsize\bfseries\texttt{grandgousier.pl}}\\[8pt]
-            \normalfont\small Moteur générique\\[10pt]
+        \node[darkbox, text width=4.8cm, minimum height=3.2cm, right=of kb] (eng) {%
+            {\normalsize\bfseries\texttt{grandgousier.pl}}\\[6pt]
+            \normalfont\small Moteur générique\\[12pt]
             \footnotesize
-            Aucun nom de vin en dur\\
-            Charge \texttt{vins.pl} au lancement
+            Aucun vin écrit en dur\\
+            Charge \texttt{vins.pl} au démarrage
         };
         \draw[arr, <->] (kb) -- node[above=3pt, font=\footnotesize\semiboldfont, text=unamurgreen]{\texttt{consult(vins)}} (eng);
     \end{tikzpicture}
 
     \vspace{0.7cm}
     \centering
-    \small\color{mutedcolor} Ajouter un vin = ajouter un bloc dans \code{vins.pl}, sans toucher au moteur.
+    \small\color{mutedcolor} Ajouter un vin = ajouter ses faits dans \code{vins.pl}, sans toucher au moteur.
     \vfill
 \end{frame}
 
-\begin{frame}[fragile]{Un vin dans \texttt{vins.pl}}
-    \vfill
-    \begin{columns}[c, onlytextwidth]
-        \begin{column}{0.56\linewidth}
-            \begin{lstlisting}[style=prolog]
-nom(fleur_de_pomys_2012,
-    'La Fleur de Pomys 2012').
-region(fleur_de_pomys_2012, bordeaux).
-prix(fleur_de_pomys_2012, 21.36).
-
-alias(fleur_de_pomys_2012, [la,fleur,de,pomys]).
-alias(fleur_de_pomys_2012, [pomys]).
-
-description(fleur_de_pomys_2012,
-  [ ['Propriete du Nord du Haut-Medoc...'] ]).
-            \end{lstlisting}
-        \end{column}
-        \begin{column}{0.40\linewidth}
-            \begin{itemize}
-                \item \textbf{Identifiant pivot} commun à tous les faits
-                \vspace{0.25cm}
-                \item \textbf{Alias en listes de mots} : même format que la lecture
-                \vspace{0.25cm}
-                \item \textbf{Textes préformatés} pour \code{ecrire\_reponse/1}
-                \vspace{0.25cm}
-                \item \code{nez/2} et \code{bouche/2} facultatifs ; \code{couleur/2} prêt
-            \end{itemize}
-        \end{column}
-    \end{columns}
-    \vfill
-\end{frame}
-
-\begin{frame}[fragile]{Entités et critères polymorphes}
+\begin{frame}{Structure d'un vin dans \texttt{vins.pl}}
     \vfill
     \centering
-    \begin{tikzpicture}[scale=0.9, transform shape, node distance=1.75cm]
-        \node[skbox, text width=3.55cm] (a) {\texttt{[nuits,saint,georges]}\\\texttt{[haut,medoc]}};
-        \node[ourbox, text width=4.05cm, right=of a] (b) {\texttt{vin(nuits\_2013)}\\\texttt{appellation(haut\_medoc)}};
-        \node[darkbox, text width=3.1cm, right=of b] (c) {\texttt{region(R)}\\\texttt{appellation(A)}\\\texttt{entre(Min, Max)}};
-        \draw[arr] (a) -- node[above=2pt, font=\scriptsize\semiboldfont, text=unamurgreen]{\texttt{uniformiser}} (b);
-        \draw[arr] (b) -- node[above=2pt, font=\scriptsize\semiboldfont, text=unamurgreen]{critère} (c);
+    \begin{tikzpicture}[scale=0.95, transform shape]
+        % Identifiant pivot à gauche
+        \node[darkbox, text width=3.9cm, minimum height=1.35cm] (id) at (0, 0) {%
+            {\footnotesize Identifiant pivot}\\[4pt]
+            \texttt{fleur\_de\_pomys\_2012}
+        };
+
+        % 4 groupes d'attributs propres à droite (2 lignes nettes chacun, espacement égal)
+        \node[ourbox, text width=7.4cm, align=left, minimum height=0.88cm] (a1) at (7.1, 1.95)
+            {\textbf{Identité}\\\codesm{nom/2 · region/2 · appellation/2 · couleur/2}};
+        \node[ourbox, text width=7.4cm, align=left, minimum height=0.88cm] (a2) at (7.1, 0.65)
+            {\textbf{Tarif \& résumé}\\\codesm{prix/2 · resume/2}};
+        \node[ourbox, text width=7.4cm, align=left, minimum height=0.88cm] (a3) at (7.1, -0.65)
+            {\textbf{Alias} \textit{(listes de mots)}\\\codesm{[la, fleur, de, pomys] · [pomys]}};
+        \node[softbox, text width=7.4cm, align=left, minimum height=0.88cm] (a4) at (7.1, -1.95)
+            {\textbf{Textes prêts à afficher} \textit{(facultatifs)}\\\codesm{description/2 · nez/2 · bouche/2}};
+
+        % Liaisons propres en arbre orthogonal
+        \draw[arr] (id.east) -- ++(0.8,0) |- (a1.west);
+        \draw[arr] (id.east) -- ++(0.8,0) |- (a2.west);
+        \draw[arr] (id.east) -- ++(0.8,0) |- (a3.west);
+        \draw[arr] (id.east) -- ++(0.8,0) |- (a4.west);
+    \end{tikzpicture}
+
+    \vspace{0.45cm}
+    \centering
+    \small\color{mutedcolor} Même principe (identifiant + nom + alias) pour les régions, appellations et plats.
+    \vfill
+\end{frame}
+
+\begin{frame}[fragile]{Termes unifiés et critères de sélection}
+    \vfill
+    \centering
+    \begin{tikzpicture}[scale=0.95, transform shape]
+        % Gauche : 4 termes d'entités
+        \node[ourbox, text width=4.6cm, minimum height=2.2cm] (ent) at (0, 0) {%
+            \textbf{Entités reconnues}\\[8pt]
+            \footnotesize
+            \texttt{vin(Id)} · \texttt{region(R)}\\[3pt]
+            \texttt{appellation(A)} · \texttt{plat(P)}
+        };
+
+        % Droite : critères + tri
+        \node[darkbox, text width=5.1cm, minimum height=2.2cm] (crit) at (7.6, 0) {%
+            \textbf{Critères de recherche}\\[6pt]
+            \normalfont\footnotesize
+            \texttt{region(R)} · \texttt{appellation(A)}\\
+            \texttt{entre(Min, Max)}\\[6pt]
+            \scriptsize triés par prix via \texttt{keysort/2}
+        };
+
+        \draw[arr] (ent.east) -- node[above=4pt, font=\footnotesize\semiboldfont, text=unamurgreen]{\texttt{vins\_selon/2}} (crit.west);
     \end{tikzpicture}
 
     \vspace{0.55cm}
-    \begin{columns}[c, onlytextwidth]
-        \begin{column}{0.61\linewidth}
-            \begin{lstlisting}[style=prolog]
-satisfait(Id, region(R)) :- region(Id, R).
+    \begin{lstlisting}[style=prolog]
+satisfait(Id, region(R))      :- region(Id, R).
 satisfait(Id, appellation(A)) :- appellation(Id, A).
-satisfait(Id, entre(Mi,Ma)) :- prix(Id,P), Mi=<P, P=<Ma.
-            \end{lstlisting}
-        \end{column}
-        \begin{column}{0.36\linewidth}
-            \small
-            Un seul \code{vins\_selon/2} trié par prix (\code{keysort/2}).\\
-            \vspace{0.15cm}
-            \color{mutedcolor} Nouveau critère = 1 clause.
-        \end{column}
-    \end{columns}
+satisfait(Id, entre(Min,Max)) :- prix(Id, P), Min =< P, P =< Max.
+    \end{lstlisting}
     \vfill
 \end{frame}
 
