@@ -1,0 +1,84 @@
+\mode<presentation>
+
+% ==============================================================================
+% Palette officielle UNamur (harmonisée avec unamur.png)
+% ==============================================================================
+\definecolor{white}{HTML}{FFFFFF}
+\definecolor{black}{HTML}{14171A}
+
+\definecolor{unamurgreen}{HTML}{4E9F1D}      % Vert feuille officiel du logo UNamur
+\definecolor{unamurdarkgreen}{HTML}{005A32}  % Vert forêt académique (titres, accents)
+\definecolor{unamurdeepgreen}{HTML}{003D22}  % Vert profond (dégradés, panneaux)
+\definecolor{unamurlightgreen}{HTML}{8CC63F} % Vert clair lumineux (highlights)
+
+\definecolor{unamurslate}{HTML}{24292E}      % Anthracite doux pour le texte principal
+\definecolor{unamurgrey}{HTML}{636C74}       % Gris ardoise pour métadonnées et pied de page
+\definecolor{unamurborder}{HTML}{DCE5DF}     % Bordure discrète vert-gris
+\definecolor{unamursurface}{HTML}{F3F7F4}    % Fond de carte/bloc très doux
+
+\definecolor{unamurexamplebg}{HTML}{F1F8EC}  % Fond doux pour exampleblock
+\definecolor{unamurwarm}{HTML}{B83B3B}       % Rouge bordeaux élégant pour alertblock
+\definecolor{unamurwarmbg}{HTML}{FDF3F3}     % Fond doux pour alertblock
+
+% Surfaces mode sombre
+\definecolor{darkbg}{HTML}{121619}
+\definecolor{darksurface}{HTML}{1C2226}
+\definecolor{darkborder}{HTML}{2D363B}
+\definecolor{darktext}{HTML}{EEF2F0}
+\definecolor{darkmuted}{HTML}{9AA5AE}
+
+% Variables dynamiques selon le mode clair / sombre
+\ifuob@dark
+    \colorlet{foregroundcolor}{darktext}
+    \colorlet{backgroundcolor}{darkbg}
+    \colorlet{mutedcolor}{darkmuted}
+    \colorlet{surfacecolor}{darksurface}
+    \colorlet{bordercolor}{darkborder}
+    \colorlet{highlightcolor}{unamurlightgreen}
+    \colorlet{titlecolor}{white}
+    \colorlet{examplebg}{darksurface}
+    \colorlet{alertbg}{darksurface}
+\else
+    \colorlet{foregroundcolor}{unamurslate}
+    \colorlet{backgroundcolor}{white}
+    \colorlet{mutedcolor}{unamurgrey}
+    \colorlet{surfacecolor}{unamursurface}
+    \colorlet{bordercolor}{unamurborder}
+    \colorlet{highlightcolor}{unamurdarkgreen}
+    \colorlet{titlecolor}{unamurslate}
+    \colorlet{examplebg}{unamurexamplebg}
+    \colorlet{alertbg}{unamurwarmbg}
+\fi
+
+% Page de titre et fond général
+\setbeamercolor{title page header}{fg=titlecolor}
+\setbeamercolor{author}{fg=foregroundcolor}
+\setbeamercolor{background canvas}{bg=backgroundcolor}
+\setbeamercolor{normal text}{fg=foregroundcolor}
+
+% En-tête et pied de page
+\setbeamercolor{headline}{fg=mutedcolor, bg=backgroundcolor}
+\setbeamercolor{footline}{fg=mutedcolor, bg=backgroundcolor}
+\setbeamercolor{frametitle}{fg=titlecolor, bg=backgroundcolor}
+
+% Blocs
+\setbeamercolor{block title}{fg=highlightcolor, bg=surfacecolor}
+\setbeamercolor{block body}{fg=foregroundcolor, bg=surfacecolor}
+
+\setbeamercolor{block title alerted}{fg=unamurwarm, bg=alertbg}
+\setbeamercolor{block body alerted}{fg=foregroundcolor, bg=alertbg}
+
+\setbeamercolor{block title example}{fg=unamurgreen, bg=examplebg}
+\setbeamercolor{block body example}{fg=foregroundcolor, bg=examplebg}
+
+% Listes, emphase et légendes
+\setbeamercolor{item}{fg=unamurgreen}
+\setbeamercolor{subitem}{fg=unamurlightgreen}
+\setbeamercolor{alerted text}{fg=unamurwarm}
+\setbeamercolor{structure}{fg=highlightcolor}
+\setbeamercolor{caption name}{fg=highlightcolor}
+
+% Table des matières
+\setbeamercolor{section in toc}{fg=foregroundcolor}
+\setbeamercolor{subsection in toc}{fg=mutedcolor}
+\setbeamercolor{section number projected}{bg=unamurdarkgreen, fg=white}

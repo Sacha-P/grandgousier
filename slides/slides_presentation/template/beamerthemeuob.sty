@@ -1,0 +1,22 @@
+% Packages requis
+\RequirePackage{tikz}
+\RequirePackage{xcolor}
+
+% Option de mode clair / sombre (mode clair par défaut, recommandé pour UNamur)
+\newif\ifuob@dark
+\uob@darkfalse
+
+\DeclareOptionBeamer{dark}{\uob@darktrue}
+\DeclareOptionBeamer{light}{\uob@darkfalse}
+\ProcessOptionsBeamer
+
+% Chargement des sous-thèmes
+\usecolortheme{uob}
+\usefonttheme{uob}
+\useinnertheme{uob}
+\useoutertheme{uob}
+
+% Diapositive de transition élégante à chaque nouvelle section
+\AtBeginSection[]{%
+    \uobsectionframe%
+}

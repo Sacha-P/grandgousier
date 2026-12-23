@@ -1,0 +1,333 @@
+\RequirePackage{calc}
+\RequirePackage{varwidth}
+\RequirePackage{tcolorbox}
+
+\usetikzlibrary{intersections, calc}
+
+% ==============================================================================
+% Page de titre moderne UNamur (sans tikzpicture imbriqué)
+% ==============================================================================
+\defbeamertemplate*{title page}{uob}[1][]{%
+    \begin{tikzpicture}[remember picture, overlay]
+        % Fond principal
+        \fill[backgroundcolor] (current page.south west) rectangle (current page.north east);
+
+        % Panneau géométrique droit aux couleurs UNamur
+        \begin{scope}
+            \clip ([xshift=-5.1cm]current page.north east) --
+                  (current page.north east) --
+                  (current page.south east) --
+                  ([xshift=-3.9cm]current page.south east) -- cycle;
+
+            \shade[top color=unamurdarkgreen, bottom color=unamurdeepgreen]
+                ([xshift=-5.2cm]current page.north east) rectangle (current page.south east);
+
+            % Motifs géométriques subtils (écho au soleil/livre du logo UNamur)
+            \draw[white, opacity=0.07, line width=1.6pt]
+                ([xshift=-0.4cm, yshift=-1.6cm]current page.north east) circle (2.4cm);
+            \draw[white, opacity=0.05, line width=1.2pt]
+                ([xshift=-0.4cm, yshift=-1.6cm]current page.north east) circle (3.9cm);
+            \fill[unamurlightgreen, opacity=0.09]
+                ([xshift=0.3cm, yshift=0.6cm]current page.south east) circle (3.3cm);
+            \draw[unamurlightgreen, opacity=0.18, line width=1pt]
+                ([xshift=0.3cm, yshift=0.6cm]current page.south east) circle (4.4cm);
+        \end{scope}
+
+        % Fin liseré vert clair le long de la diagonale
+        \draw[unamurlightgreen, line width=2.4pt]
+            ([xshift=-5.1cm]current page.north east) --
+            ([xshift=-3.9cm]current page.south east);
+
+        % Fin ruban d'accent discret tout en haut à gauche
+        \shade[left color=unamurdarkgreen, right color=unamurlightgreen]
+            (current page.north west) rectangle ([xshift=-5.1cm, yshift=-3pt]current page.north east);
+
+        % Logo UNamur en haut à gauche
+        \ifuob@dark
+            \node[anchor=north west, inner sep=4pt, fill=white, rounded corners=4pt]
+                at ([xshift=1.1cm, yshift=-0.85cm]current page.north west) {%
+                \includegraphics[height=1.25cm]{unamur.png}%
+            };
+        \else
+            \node[anchor=north west, inner sep=0pt]
+                at ([xshift=1.1cm, yshift=-0.85cm]current page.north west) {%
+                \includegraphics[height=1.35cm]{unamur.png}%
+            };
+        \fi
+
+        % Titre principal
+        \node (uobtitle) [anchor=south west, align=left, inner sep=0pt]
+            at ([xshift=1.1cm, yshift=0.55cm]current page.west) {%
+            \begin{varwidth}{9.4cm}
+                \raggedright
+                \hyphenpenalty=10000
+                \exhyphenpenalty=10000
+                {\fontsize{34}{38}\selectfont\titlefont\color{titlecolor}\inserttitle\par}
+            \end{varwidth}
+        };
+
+        % Filet dégradé vert UNamur sous le titre (dans le même tikzpicture)
+        \shade[left color=unamurdarkgreen, right color=unamurlightgreen, rounded corners=1.2pt]
+            ([yshift=-0.28cm]uobtitle.south west) rectangle ([xshift=2.6cm, yshift=-0.38cm]uobtitle.south west);
+
+        % Sous-titre
+        \ifx\insertsubtitle\@empty\else
+            \node[anchor=north west, align=left, inner sep=0pt]
+                at ([yshift=-0.62cm]uobtitle.south west) {%
+                \begin{varwidth}{9.4cm}
+                    \raggedright
+                    {\fontsize{11.5}{15.5}\selectfont\sffamily\color{mutedcolor}\insertsubtitle\par}
+                \end{varwidth}
+            };
+        \fi
+
+        % Bloc Auteur / Faculté / Date en bas à gauche
+        \node[anchor=south west, align=left, inner sep=0pt]
+            at ([xshift=1.1cm, yshift=0.95cm]current page.south west) {%
+            \begin{varwidth}{9.4cm}
+                \raggedright
+                {\fontsize{11}{14}\selectfont\semiboldfont\color{foregroundcolor}\insertauthor\par}
+                \vspace{0.12cm}
+                {\fontsize{9.2}{12.5}\selectfont\sffamily\color{mutedcolor}\insertinstitute\par}
+                \vspace{0.08cm}
+                {\fontsize{8.5}{11}\selectfont\semiboldfont\color{unamurgreen}\insertdate\par}
+            \end{varwidth}
+        };
+    \end{tikzpicture}%
+}
+
+% ==============================================================================
+% Diapositive de transition de section (ancrée via background canvas : 1 seule passe)
+% ==============================================================================
+\newcommand{\uobsectionframe}{%
+    {%
+        \setbeamertemplate{background canvas}{%
+            \begin{tikzpicture}
+                \useasboundingbox (0,0) rectangle (\paperwidth, \paperheight);
+
+                \shade[left color=unamurdeepgreen, right color=unamurdarkgreen]
+                    (0,0) rectangle (\paperwidth, \paperheight);
+
+                % Motifs géométriques subtils à droite (clippés à la page)
+                \begin{scope}
+                    \clip (0,0) rectangle (\paperwidth, \paperheight);
+                    \draw[white, opacity=0.07, line width=1.6pt]
+                        (\paperwidth-1.4cm, 0.45\paperheight) circle (3.2cm);
+                    \draw[unamurlightgreen, opacity=0.14, line width=1.2pt]
+                        (\paperwidth-1.4cm, 0.45\paperheight) circle (4.8cm);
+                    \fill[unamurlightgreen, opacity=0.07]
+                        (\paperwidth-0.2cm, 0.4cm) circle (3.6cm);
+                \end{scope}
+
+                % Bande verticale d'accent sur le bord gauche
+                \fill[unamurlightgreen]
+                    (0,0) rectangle (6pt, \paperheight);
+
+                % Numéro et titre de la section
+                \node (uobsec) [anchor=west, align=left, inner sep=0pt]
+                    at (1.6cm, 0.54\paperheight) {%
+                    \begin{varwidth}{11.5cm}
+                        \raggedright
+                        {\fontsize{10}{12}\selectfont\semiboldfont\color{unamurlightgreen}%
+                            SECTION \ifnum\thesection<10 0\fi\thesection\par}
+                        \vspace{0.25cm}
+                        {\fontsize{30}{34}\selectfont\titlefont\color{white}\insertsectionhead\par}
+                    \end{varwidth}
+                };
+
+                % Barre d'accent vert clair sous le titre
+                \fill[unamurlightgreen, rounded corners=1.2pt]
+                    ([yshift=-0.38cm]uobsec.south west) rectangle ([xshift=2.6cm, yshift=-0.48cm]uobsec.south west);
+            \end{tikzpicture}%
+        }%
+        \begin{frame}[plain, noframenumbering]
+        \end{frame}%
+    }%
+}
+
+% ==============================================================================
+% Diapositive de clôture (ancrée via background canvas : 1 seule passe)
+% ==============================================================================
+\newcommand{\makethankyou}[2][Avez-vous des questions ?]{%
+    {%
+        \setbeamertemplate{background canvas}{%
+            \begin{tikzpicture}
+                \useasboundingbox (0,0) rectangle (\paperwidth, \paperheight);
+
+                \fill[backgroundcolor] (0,0) rectangle (\paperwidth, \paperheight);
+
+                % Panneau architectural droit assorti à la page de titre
+                \begin{scope}
+                    \clip (\paperwidth-4.4cm, \paperheight) --
+                          (\paperwidth, \paperheight) --
+                          (\paperwidth, 0) --
+                          (\paperwidth-3.2cm, 0) -- cycle;
+                    \shade[top color=unamurdarkgreen, bottom color=unamurdeepgreen]
+                        (\paperwidth-4.6cm, 0) rectangle (\paperwidth, \paperheight);
+                    \draw[white, opacity=0.07, line width=1.6pt]
+                        (\paperwidth-0.2cm, \paperheight-1.4cm) circle (2.5cm);
+                    \fill[unamurlightgreen, opacity=0.09]
+                        (\paperwidth+0.3cm, 0.5cm) circle (3.2cm);
+                \end{scope}
+
+                \draw[unamurlightgreen, line width=2.4pt]
+                    (\paperwidth-4.4cm, \paperheight) --
+                    (\paperwidth-3.2cm, 0);
+
+                \shade[left color=unamurdarkgreen, right color=unamurlightgreen]
+                    (0, \paperheight-3pt) rectangle (\paperwidth-4.4cm, \paperheight);
+
+                % Message principal
+                \node (uobthanks) [anchor=south west, align=left, inner sep=0pt]
+                    at (1.2cm, 0.56\paperheight) {%
+                    \begin{varwidth}{9.8cm}
+                        \raggedright
+                        {\fontsize{30}{34}\selectfont\titlefont\color{titlecolor}#2\par}
+                    \end{varwidth}
+                };
+
+                % Filet vert dégradé
+                \shade[left color=unamurdarkgreen, right color=unamurlightgreen, rounded corners=1.2pt]
+                    ([yshift=-0.3cm]uobthanks.south west) rectangle ([xshift=2.4cm, yshift=-0.4cm]uobthanks.south west);
+
+                % Sous-message (Questions)
+                \node[anchor=north west, align=left, inner sep=0pt]
+                    at ([yshift=-0.62cm]uobthanks.south west) {%
+                    \begin{varwidth}{9.8cm}
+                        \raggedright
+                        {\fontsize{12}{16}\selectfont\sffamily\color{mutedcolor}#1\par}
+                    \end{varwidth}
+                };
+
+                % Logo UNamur en bas à gauche
+                \ifuob@dark
+                    \node[anchor=south west, inner sep=4pt, fill=white, rounded corners=4pt]
+                        at (1.2cm, 0.9cm) {%
+                        \includegraphics[height=1.15cm]{unamur.png}%
+                    };
+                \else
+                    \node[anchor=south west, inner sep=0pt]
+                        at (1.2cm, 0.9cm) {%
+                        \includegraphics[height=1.25cm]{unamur.png}%
+                    };
+                \fi
+            \end{tikzpicture}%
+        }%
+        \begin{frame}[plain, noframenumbering]
+        \end{frame}%
+    }%
+}
+
+% ==============================================================================
+% Table des matières stylisée (badges verts arrondis)
+% ==============================================================================
+\setbeamertemplate{section in toc}{%
+    \leavevmode\leftskip=0.2cm%
+    \begin{tikzpicture}[baseline=-0.7ex]
+        \node[
+            fill=unamurdarkgreen,
+            text=white,
+            rounded corners=3pt,
+            minimum width=0.68cm,
+            minimum height=0.68cm,
+            inner sep=0pt,
+            font=\semiboldfont\small
+        ] {\ifnum\inserttocsectionnumber<10 0\fi\inserttocsectionnumber};
+    \end{tikzpicture}%
+    \hspace{0.35cm}%
+    {\usebeamerfont{section in toc}\usebeamercolor[fg]{section in toc}\inserttocsection}%
+    \par\vspace{0.25cm}%
+}
+
+\setbeamertemplate{subsection in toc}{%
+    \leavevmode\leftskip=1.25cm%
+    {\color{unamurgreen}\textbullet}\hspace{0.25cm}%
+    {\usebeamerfont{subsection in toc}\usebeamercolor[fg]{subsection in toc}\inserttocsubsection}%
+    \par\vspace{0.08cm}%
+}
+
+% ==============================================================================
+% Puces de listes modernes
+% ==============================================================================
+\setbeamertemplate{itemize item}{%
+    \begin{tikzpicture}[baseline=-0.55ex]
+        \fill[unamurgreen, rounded corners=1pt] (0,0) rectangle (4.5pt, 4.5pt);
+    \end{tikzpicture}%
+}
+\setbeamertemplate{itemize subitem}{%
+    \begin{tikzpicture}[baseline=-0.45ex]
+        \fill[unamurlightgreen] (0,0) circle (1.9pt);
+    \end{tikzpicture}%
+}
+\setbeamertemplate{itemize subsubitem}{%
+    \color{mutedcolor}--%
+}
+
+% ==============================================================================
+% Blocs modernes (carte homogène sans couture + bordure latérale d'accent)
+% ==============================================================================
+\setbeamertemplate{block begin}{%
+    \par\vskip\smallskipamount%
+    \begin{tcolorbox}[
+        colback=surfacecolor,
+        colframe=unamurdarkgreen,
+        boxrule=0pt,
+        leftrule=3pt,
+        arc=2pt,
+        outer arc=2pt,
+        left=9pt, right=9pt, top=6pt, bottom=6pt,
+        before skip=3pt, after skip=3pt
+    ]%
+    \ifx\insertblocktitle\@empty\else%
+        {\semiboldfont\color{highlightcolor}\insertblocktitle\par\vskip0.2em}%
+    \fi%
+    \raggedright\small%
+}
+\setbeamertemplate{block end}{%
+    \end{tcolorbox}%
+    \vskip\smallskipamount%
+}
+
+\setbeamertemplate{block example begin}{%
+    \par\vskip\smallskipamount%
+    \begin{tcolorbox}[
+        colback=examplebg,
+        colframe=unamurgreen,
+        boxrule=0pt,
+        leftrule=3pt,
+        arc=2pt,
+        outer arc=2pt,
+        left=9pt, right=9pt, top=6pt, bottom=6pt,
+        before skip=3pt, after skip=3pt
+    ]%
+    \ifx\insertblocktitle\@empty\else%
+        {\semiboldfont\color{unamurgreen}\insertblocktitle\par\vskip0.2em}%
+    \fi%
+    \raggedright\small%
+}
+\setbeamertemplate{block example end}{%
+    \end{tcolorbox}%
+    \vskip\smallskipamount%
+}
+
+\setbeamertemplate{block alerted begin}{%
+    \par\vskip\smallskipamount%
+    \begin{tcolorbox}[
+        colback=alertbg,
+        colframe=unamurwarm,
+        boxrule=0pt,
+        leftrule=3pt,
+        arc=2pt,
+        outer arc=2pt,
+        left=9pt, right=9pt, top=6pt, bottom=6pt,
+        before skip=3pt, after skip=3pt
+    ]%
+    \ifx\insertblocktitle\@empty\else%
+        {\semiboldfont\color{unamurwarm}\insertblocktitle\par\vskip0.2em}%
+    \fi%
+    \raggedright\small%
+}
+\setbeamertemplate{block alerted end}{%
+    \end{tcolorbox}%
+    \vskip\smallskipamount%
+}

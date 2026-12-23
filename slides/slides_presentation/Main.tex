@@ -1,0 +1,117 @@
+%!TEX program = xelatex
+\documentclass[aspectratio=169]{beamer}
+
+\usepackage[french]{babel}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, decorations.pathreplacing}
+\usepackage{listings}
+
+\makeatletter
+\def\input@path{{template/}}
+\makeatother
+
+% Mode clair (recommandé UNamur) ou sombre : \usetheme[dark]{uob}
+\usetheme[light]{uob}
+
+% Style prêt à l'emploi pour le code Prolog
+\lstdefinestyle{prolog}{
+    language=Prolog,
+    basicstyle=\ttfamily\fontsize{7.4}{10}\selectfont\color{foregroundcolor},
+    keywordstyle=\color{unamurdarkgreen}\bfseries,
+    commentstyle=\color{mutedcolor}\itshape,
+    stringstyle=\color{unamurgreen},
+    backgroundcolor=\color{surfacecolor},
+    frame=single,
+    framesep=6pt,
+    framerule=0.6pt,
+    rulecolor=\color{bordercolor},
+    xleftmargin=4pt,
+    xrightmargin=4pt,
+    breaklines=true,
+    showstringspaces=false,
+    tabsize=4,
+    extendedchars=true,
+    literate=
+        {é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1
+        {ù}{{\`u}}1 {ç}{{\c{c}}}1 {ô}{{\^o}}1 {î}{{\^i}}1
+        {É}{{\'E}}1 {È}{{\`E}}1 {À}{{\`A}}1
+}
+\lstset{style=prolog}
+
+% ==============================================================================
+% Métadonnées de la présentation
+% ==============================================================================
+\title[Grandgousier · IHDCM036]{Grandgousier}
+\subtitle{Intelligence artificielle et programmation symbolique [IHDCM036]}
+\author[T. Lefebvre \& S. Pauwels]{Timothy Lefebvre \& Sacha Pauwels}
+\institute{Faculté d'Informatique · Université de Namur}
+\date{Année Académique 2025--2026}
+
+\begin{document}
+
+% Page de titre
+\begin{frame}[plain, noframenumbering]
+    \titlepage
+\end{frame}
+
+% Sommaire
+\begin{frame}{Sommaire}
+    \vfill
+    \tableofcontents
+    \vfill
+\end{frame}
+
+% ==============================================================================
+% SECTION 1 — Modèle de diapositive vierge
+% ==============================================================================
+\section{Introduction}
+
+\begin{frame}{Titre de la diapositive}
+    % Contenu à compléter
+\end{frame}
+
+% ==============================================================================
+% SECTION 2 — Aperçu des composants du template (à supprimer ou adapter)
+% ==============================================================================
+\section{Composants du template}
+
+\begin{frame}[fragile]{Exemples de mise en page}
+    \begin{columns}[T, onlytextwidth]
+        \begin{column}{0.48\linewidth}
+            \begin{itemize}
+                \item Premier élément de liste
+                \begin{itemize}
+                    \item Sous-élément de détail
+                \end{itemize}
+                \item Second élément avec \textbf{emphase}
+            \end{itemize}
+            \vspace{0.2cm}
+            \begin{block}{Bloc standard}
+                Idéal pour une définition ou une idée clef.
+            \end{block}
+            \begin{alertblock}{Point d'attention}
+                Utile pour mettre en avant une limite ou contrainte.
+            \end{alertblock}
+        \end{column}
+        \begin{column}{0.48\linewidth}
+            \begin{exampleblock}{Bloc exemple}
+                Parfait pour illustrer un cas concret.
+            \end{exampleblock}
+            \vspace{0.25cm}
+            \begin{lstlisting}[style=prolog]
+% Exemple de bloc Prolog
+produire_reponse(Question, Reponse) :-
+  trouver_mot_clef(Question, MotClef),
+  appliquer_regle(MotClef, Reponse).
+            \end{lstlisting}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ==============================================================================
+% CLÔTURE
+% ==============================================================================
+\makethankyou[Avez-vous des questions ?]{Merci de votre attention !}
+
+\end{document}

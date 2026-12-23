@@ -1,0 +1,65 @@
+\RequirePackage{iftex}
+\RequirePackage{fontspec}
+
+% Police principale : Manrope (variable font native sous LuaLaTeX, fallback net sous XeLaTeX)
+\ifluatex
+    \setsansfont{Manrope.ttf}[
+        Path = template/fonts/,
+        UprightFeatures = {RawFeature={+axis={wght=420}}},
+        BoldFont = {Manrope.ttf},
+        BoldFeatures = {RawFeature={+axis={wght=700}}},
+        ItalicFont = {Manrope.ttf},
+        ItalicFeatures = {RawFeature={+axis={wght=420}}, AutoFakeSlant=0.18},
+        BoldItalicFont = {Manrope.ttf},
+        BoldItalicFeatures = {RawFeature={+axis={wght=700}}, AutoFakeSlant=0.18},
+    ]
+    \newfontfamily\lightfont{Manrope.ttf}[
+        Path = template/fonts/,
+        RawFeature = {+axis={wght=320}},
+    ]
+    \newfontfamily\semiboldfont{Manrope.ttf}[
+        Path = template/fonts/,
+        RawFeature = {+axis={wght=620}},
+    ]
+\else
+    \setsansfont{Manrope.ttf}[
+        Path = template/fonts/,
+        AutoFakeBold = 1.1,
+        BoldFont = {Manrope.ttf},
+        BoldFeatures = {FakeBold=2.4},
+        ItalicFont = {Manrope.ttf},
+        ItalicFeatures = {FakeBold=1.1, AutoFakeSlant=0.18},
+        BoldItalicFont = {Manrope.ttf},
+        BoldItalicFeatures = {FakeBold=2.4, AutoFakeSlant=0.18},
+    ]
+    \newfontfamily\lightfont{Manrope.ttf}[
+        Path = template/fonts/,
+    ]
+    \newfontfamily\semiboldfont{Manrope.ttf}[
+        Path = template/fonts/,
+        FakeBold = 2.0,
+    ]
+\fi
+
+% Police d'affichage : Marcellus (élégance académique pour les titres)
+\newfontfamily\titlefont{Marcellus.ttf}[
+    Path = template/fonts/,
+    BoldFont = {Marcellus.ttf},
+]
+
+\RequirePackage{unicode-math}
+\setmathfont[math-style=ISO,bold-style=ISO]{latinmodern-math.otf}
+
+% Hiérarchie typographique Beamer
+\setbeamerfont{normal text}{family=\sffamily, size=\normalsize}
+\setbeamerfont{title}{family=\titlefont, size=\Huge}
+\setbeamerfont{subtitle}{family=\sffamily, size=\large}
+\setbeamerfont{frametitle}{family=\titlefont, size=\Large}
+\setbeamerfont{section title}{family=\titlefont, size=\Huge}
+\setbeamerfont{section in toc}{family=\semiboldfont, size=\large}
+\setbeamerfont{subsection in toc}{family=\sffamily, size=\normalsize}
+\setbeamerfont{block title}{family=\semiboldfont, size=\normalsize}
+\setbeamerfont{author}{family=\semiboldfont, size=\normalsize}
+\setbeamerfont{institute}{family=\sffamily, size=\small}
+\setbeamerfont{date}{family=\sffamily, size=\small}
+\setbeamerfont{footline}{family=\sffamily, size=\tiny}
