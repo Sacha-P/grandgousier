@@ -267,7 +267,7 @@
 % Blocs modernes (carte homogène sans couture + bordure latérale d'accent)
 % ==============================================================================
 \setbeamertemplate{block begin}{%
-    \par\vskip\smallskipamount%
+    \par\vskip0.15em%
     \begin{tcolorbox}[
         colback=surfacecolor,
         colframe=unamurdarkgreen,
@@ -275,21 +275,22 @@
         leftrule=3pt,
         arc=2pt,
         outer arc=2pt,
-        left=9pt, right=9pt, top=6pt, bottom=6pt,
-        before skip=3pt, after skip=3pt
+        left=8pt, right=8pt, top=5pt, bottom=5pt,
+        before skip=2pt, after skip=2pt
     ]%
+    \raggedright%
     \ifx\insertblocktitle\@empty\else%
-        {\semiboldfont\color{highlightcolor}\insertblocktitle\par\vskip0.2em}%
+        {\semiboldfont\color{highlightcolor}\insertblocktitle\par\vskip0.18em}%
     \fi%
-    \raggedright\small%
+    \small%
 }
 \setbeamertemplate{block end}{%
     \end{tcolorbox}%
-    \vskip\smallskipamount%
+    \vskip0.15em%
 }
 
 \setbeamertemplate{block example begin}{%
-    \par\vskip\smallskipamount%
+    \par\vskip0.15em%
     \begin{tcolorbox}[
         colback=examplebg,
         colframe=unamurgreen,
@@ -297,21 +298,22 @@
         leftrule=3pt,
         arc=2pt,
         outer arc=2pt,
-        left=9pt, right=9pt, top=6pt, bottom=6pt,
-        before skip=3pt, after skip=3pt
+        left=8pt, right=8pt, top=5pt, bottom=5pt,
+        before skip=2pt, after skip=2pt
     ]%
+    \raggedright%
     \ifx\insertblocktitle\@empty\else%
-        {\semiboldfont\color{unamurgreen}\insertblocktitle\par\vskip0.2em}%
+        {\semiboldfont\color{unamurgreen}\insertblocktitle\par\vskip0.18em}%
     \fi%
-    \raggedright\small%
+    \small%
 }
 \setbeamertemplate{block example end}{%
     \end{tcolorbox}%
-    \vskip\smallskipamount%
+    \vskip0.15em%
 }
 
 \setbeamertemplate{block alerted begin}{%
-    \par\vskip\smallskipamount%
+    \par\vskip0.15em%
     \begin{tcolorbox}[
         colback=alertbg,
         colframe=unamurwarm,
@@ -319,15 +321,16 @@
         leftrule=3pt,
         arc=2pt,
         outer arc=2pt,
-        left=9pt, right=9pt, top=6pt, bottom=6pt,
-        before skip=3pt, after skip=3pt
+        left=8pt, right=8pt, top=5pt, bottom=5pt,
+        before skip=2pt, after skip=2pt
     ]%
+    \raggedright%
     \ifx\insertblocktitle\@empty\else%
-        {\semiboldfont\color{unamurwarm}\insertblocktitle\par\vskip0.2em}%
+        {\semiboldfont\color{unamurwarm}\insertblocktitle\par\vskip0.18em}%
     \fi%
-    \raggedright\small%
+    \small%
 }
 \setbeamertemplate{block alerted end}{%
     \end{tcolorbox}%
-    \vskip\smallskipamount%
+    \vskip0.15em%
 }

@@ -20,28 +20,29 @@
     \end{beamercolorbox}%
     \nointerlineskip%
     \begin{beamercolorbox}[wd=\paperwidth, leftskip=1cm, rightskip=1cm]{frametitle}%
-        \vskip0.22cm%
-        \begin{minipage}[c]{0.82\textwidth}%
+        \vskip0.16cm%
+        \begin{minipage}[c]{0.84\textwidth}%
+            \raggedright%
             \ifx\insertsectionhead\@empty\else%
-                {\fontsize{6.8}{8}\selectfont\semiboldfont\color{unamurgreen}\MakeUppercase{\insertsectionhead}\par}%
-                \vskip0.04cm%
+                {\fontsize{6.5}{7.5}\selectfont\semiboldfont\color{unamurgreen}\MakeUppercase{\insertsectionhead}\par}%
+                \vskip0.03cm%
             \fi%
-            {\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\par}%
+            {\fontsize{14.5}{17}\selectfont\titlefont\usebeamercolor[fg]{frametitle}\insertframetitle\par}%
         \end{minipage}%
         \hfill%
-        \begin{minipage}[c]{0.14\textwidth}%
+        \begin{minipage}[c]{0.13\textwidth}%
             \raggedleft%
             \ifuob@dark%
-                \tikz\node[fill=white, rounded corners=3pt, inner sep=2.5pt]{%
-                    \includegraphics[height=0.66cm]{unamur.png}%
+                \tikz\node[fill=white, rounded corners=3pt, inner sep=2pt]{%
+                    \includegraphics[height=0.62cm]{unamur.png}%
                 };%
             \else%
-                \includegraphics[height=0.74cm]{unamur.png}%
+                \includegraphics[height=0.68cm]{unamur.png}%
             \fi%
         \end{minipage}%
-        \vskip0.15cm%
+        \vskip0.11cm%
         {\color{bordercolor}\hrule height 0.5pt}%
-        \vskip0.08cm%
+        \vskip0.05cm%
     \end{beamercolorbox}%
 }
 

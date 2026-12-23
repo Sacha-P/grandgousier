@@ -1,36 +1,38 @@
 %!TEX program = xelatex
-\documentclass[aspectratio=169]{beamer}
+\documentclass[aspectratio=169, 11pt]{beamer}
 
 \usepackage[french]{babel}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{tikz}
-\usetikzlibrary{shapes.geometric, arrows.meta, positioning, decorations.pathreplacing}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc}
 \usepackage{listings}
 
 \makeatletter
 \def\input@path{{template/}}
 \makeatother
 
-% Mode clair (recommandé UNamur) ou sombre : \usetheme[dark]{uob}
 \usetheme[light]{uob}
 
-% Style prêt à l'emploi pour le code Prolog
+% Style Prolog lisible et épuré
 \lstdefinestyle{prolog}{
     language=Prolog,
-    basicstyle=\ttfamily\fontsize{7.4}{10}\selectfont\color{foregroundcolor},
+    basicstyle=\ttfamily\fontsize{9}{12.5}\selectfont\color{foregroundcolor},
     keywordstyle=\color{unamurdarkgreen}\bfseries,
     commentstyle=\color{mutedcolor}\itshape,
     stringstyle=\color{unamurgreen},
     backgroundcolor=\color{surfacecolor},
     frame=single,
-    framesep=6pt,
-    framerule=0.6pt,
+    framesep=7pt,
+    framerule=0.5pt,
     rulecolor=\color{bordercolor},
-    xleftmargin=4pt,
-    xrightmargin=4pt,
+    xleftmargin=2pt,
+    xrightmargin=2pt,
+    aboveskip=4pt,
+    belowskip=4pt,
     breaklines=true,
     showstringspaces=false,
-    tabsize=4,
+    tabsize=2,
     extendedchars=true,
     literate=
         {é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1
@@ -39,14 +41,58 @@
 }
 \lstset{style=prolog}
 
+% Raccourcis propres
+\newcommand{\code}[1]{\leavevmode{\ttfamily\small\color{unamurdarkgreen}#1}}
+\newcommand{\codesm}[1]{\leavevmode{\ttfamily\footnotesize\color{unamurdarkgreen}#1}}
+\newcommand{\kpi}[2]{%
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        {\fontsize{34}{38}\selectfont\titlefont\color{unamurdarkgreen}#1\par}
+        \vspace{0.18cm}
+        {\small\color{mutedcolor}#2\par}
+    \end{minipage}%
+}
+
+% Styles TikZ épurés et lisibles
+\tikzset{
+    skbox/.style={
+        rectangle, rounded corners=4pt, draw=unamurgrey, fill=white,
+        line width=0.9pt, dashed, align=center, font=\sffamily\footnotesize,
+        inner sep=6pt, minimum height=0.95cm, text=unamurslate
+    },
+    fixbox/.style={
+        rectangle, rounded corners=4pt, draw=unamurwarm, fill=unamurwarmbg,
+        line width=0.9pt, align=center, font=\sffamily\footnotesize,
+        inner sep=6pt, minimum height=0.95cm, text=unamurslate
+    },
+    ourbox/.style={
+        rectangle, rounded corners=4pt, draw=unamurdarkgreen, fill=unamurexamplebg,
+        line width=1pt, align=center, font=\sffamily\footnotesize,
+        inner sep=6pt, minimum height=0.95cm, text=unamurslate
+    },
+    darkbox/.style={
+        rectangle, rounded corners=4pt, draw=unamurdarkgreen, fill=unamurdarkgreen,
+        text=white, align=center, font=\semiboldfont\footnotesize,
+        inner sep=6pt, minimum height=0.95cm
+    },
+    softbox/.style={
+        rectangle, rounded corners=4pt, draw=bordercolor, fill=surfacecolor,
+        line width=0.8pt, align=center, font=\sffamily\footnotesize,
+        inner sep=6pt, minimum height=0.95cm, text=unamurslate
+    },
+    arr/.style={-{Stealth[length=5.5pt, width=4pt]}, line width=1pt, color=unamurdarkgreen},
+    arrmuted/.style={-{Stealth[length=5pt, width=3.5pt]}, line width=0.85pt, color=unamurgrey},
+    arrback/.style={-{Stealth[length=5pt, width=3.5pt]}, line width=0.9pt, dashed, color=unamurwarm},
+}
+
 % ==============================================================================
-% Métadonnées de la présentation
+% Métadonnées
 % ==============================================================================
 \title[Grandgousier · IHDCM036]{Grandgousier}
 \subtitle{Intelligence artificielle et programmation symbolique [IHDCM036]}
-\author[T. Lefebvre \& S. Pauwels]{Timothy Lefebvre \& Sacha Pauwels}
+\author[S. Pauwels \& T. Lefebvre]{Sacha Pauwels \& Timothy Lefebvre}
 \institute{Faculté d'Informatique · Université de Namur}
-\date{Année Académique 2025--2026}
+\date{Année Académique 2026--2027}
 
 \begin{document}
 
@@ -63,50 +109,571 @@
 \end{frame}
 
 % ==============================================================================
-% SECTION 1 — Modèle de diapositive vierge
+% 01 — LE PROBLÈME ET LE SQUELETTE
 % ==============================================================================
-\section{Introduction}
+\section{Le problème et le squelette}
 
-\begin{frame}{Titre de la diapositive}
-    % Contenu à compléter
+\begin{frame}{Le projet}
+    \vfill
+    {\large Prototype de bot sommelier en Prolog (\textbf{Domaine du Bon Vin}), inspiré d'\textbf{Eliza}.}
+
+    \vspace{0.75cm}
+    \centering
+    \begin{tikzpicture}[node distance=0.85cm]
+        \node[softbox, text width=3.3cm] (in) {\textbf{Question}\\ \scriptsize liste de mots};
+        \node[darkbox, text width=4.2cm, right=of in] (mid) {\texttt{produire\_reponse/2}\\\normalfont\scriptsize \texttt{mclef/2} · \texttt{regle\_rep/4}};
+        \node[softbox, text width=3.3cm, right=of mid] (out) {\textbf{Réponse}\\ \scriptsize liste de lignes};
+        \draw[arr] (in) -- (mid);
+        \draw[arr] (mid) -- (out);
+    \end{tikzpicture}
+
+    \vspace{0.8cm}
+    \raggedright
+    \begin{itemize}
+        \item Raisonnement par \textbf{mots-clefs} (sans analyse grammaticale)
+        \item Tenir les \textbf{10 échanges} de l'énoncé + d'autres formulations
+    \end{itemize}
+    \vfill
+\end{frame}
+
+\begin{frame}{Architecture globale}
+    \vfill
+    \centering
+    \begin{tikzpicture}[scale=0.95, transform shape]
+        % Légende discrète
+        \node[skbox, minimum height=0.45cm, inner sep=4pt, font=\scriptsize] at (2.2, 5.25) {Gardé intact};
+        \node[fixbox, minimum height=0.45cm, inner sep=4pt, font=\scriptsize] at (6.5, 5.25) {Corrigé (9 bugs)};
+        \node[ourbox, minimum height=0.45cm, inner sep=4pt, font=\scriptsize] at (11.1, 5.25) {Écrit par nous};
+
+        % Cadre grandgousier.pl
+        \draw[rounded corners=6pt, draw=bordercolor, fill=surfacecolor!40, line width=0.8pt]
+            (0, 0.1) rectangle (9.5, 4.7);
+        \node[anchor=north west, font=\semiboldfont\footnotesize, text=unamurdarkgreen]
+            at (0.25, 4.58) {\texttt{grandgousier.pl}};
+
+        % Cadre vins.pl
+        \draw[rounded corners=6pt, draw=unamurgreen, fill=unamurexamplebg!40, line width=0.9pt]
+            (10.1, 0.1) rectangle (13.6, 4.7);
+        \node[anchor=north west, font=\semiboldfont\footnotesize, text=unamurdarkgreen]
+            at (10.35, 4.58) {\texttt{vins.pl}};
+
+        % Blocs I/O
+        \node[skbox, text width=2.45cm] (b) at (1.5, 3.55) {\texttt{grandgousier/0}\\\scriptsize boucle \texttt{repeat}};
+        \node[fixbox, text width=2.55cm] (r) at (4.75, 3.55) {\texttt{read\_atomics/1}\\\scriptsize +4 corrections};
+        \node[fixbox, text width=2.65cm] (w) at (7.95, 3.55) {\texttt{ecrire\_reponse/1}\\\scriptsize +3 corrections};
+
+        % Pipeline
+        \node[darkbox, text width=8.7cm, minimum height=0.95cm] (p) at (4.75, 2.05)
+            {\texttt{produire\_reponse/2} — Notre pipeline};
+
+        % Règles & Mémoire
+        \node[ourbox, text width=4.0cm] (reg) at (2.45, 0.78) {\textbf{13 mots-clefs · 28 règles}};
+        \node[ourbox, text width=4.0cm] (mem) at (7.05, 0.78) {\textbf{Mémoire} \texttt{memoire\_vins/2}};
+
+        % Base de faits
+        \node[softbox, draw=unamurgreen, fill=white, text width=2.9cm, minimum height=3.35cm] (kb) at (11.85, 2.15) {%
+            \textbf{Faits seuls}\\[8pt]
+            \scriptsize
+            11 vins rouges\\[4pt]
+            3 régions\\[4pt]
+            12 appellations\\[4pt]
+            Plats \& accords%
+        };
+
+        \draw[arrmuted] (b) -- (r);
+        \draw[arr] (r.south) -- (p.north -| r.south);
+        \draw[arr] (p.north -| w.south) -- (w.south);
+        \draw[arr] (p.south -| reg.north) -- (reg.north);
+        \draw[arr] (p.south -| mem.north) -- (mem.north);
+        \draw[arr, <->] (9.5, 2.05) -- (10.1, 2.05);
+    \end{tikzpicture}
+    \vfill
+\end{frame}
+
+\begin{frame}{9 corrections dans le squelette}
+    \vfill
+    \renewcommand{\arraystretch}{1.45}
+    \begin{tabular}{@{}>{\leavevmode\semiboldfont\color{unamurdarkgreen}}p{2.9cm}>{\raggedright\arraybackslash}p{4.7cm}>{\raggedright\arraybackslash}p{5.0cm}@{}}
+        \toprule
+        {\color{foregroundcolor}\textbf{Zone}} & \textbf{Problème rencontré} & \textbf{Correction} \\
+        \midrule
+        Lecture (4) &
+            \codesm{Nuits-Saint-Georges} collé ; accents coupés ; boucle \codesm{EOF} ; \codesm{\{} = lettre &
+            Ponctuation $\rightarrow$ espace ; \codesm{sans\_accent/2} ; \codesm{EOF} $\rightarrow$ \codesm{[fin]} ; borne \codesm{122} \\
+        Écriture (3) &
+            \codesm{'Nuits-...'} $\rightarrow$ \codesm{'.uits-...'} ; double espace \codesm{'.'} ; espace avant \codesm{','} &
+            Majuscule sur \codesm{a..z} uniquement ; espaces corrigés \\
+        Moteur \& fin (2) &
+            Variable singleton dans \codesm{match\_pattern/2} ; \textit{« vin fin »} quitte &
+            Remplacé par \codesm{correspond/2} ; \codesm{L == [fin]} \\
+        \bottomrule
+    \end{tabular}
+    \vfill
 \end{frame}
 
 % ==============================================================================
-% SECTION 2 — Aperçu des composants du template (à supprimer ou adapter)
+% 02 — STRUCTURES DE DONNÉES
 % ==============================================================================
-\section{Composants du template}
+\section{Structures de données}
 
-\begin{frame}[fragile]{Exemples de mise en page}
-    \begin{columns}[T, onlytextwidth]
-        \begin{column}{0.48\linewidth}
-            \begin{itemize}
-                \item Premier élément de liste
-                \begin{itemize}
-                    \item Sous-élément de détail
-                \end{itemize}
-                \item Second élément avec \textbf{emphase}
-            \end{itemize}
-            \vspace{0.2cm}
-            \begin{block}{Bloc standard}
-                Idéal pour une définition ou une idée clef.
-            \end{block}
-            \begin{alertblock}{Point d'attention}
-                Utile pour mettre en avant une limite ou contrainte.
-            \end{alertblock}
-        \end{column}
-        \begin{column}{0.48\linewidth}
-            \begin{exampleblock}{Bloc exemple}
-                Parfait pour illustrer un cas concret.
-            \end{exampleblock}
-            \vspace{0.25cm}
+\begin{frame}{Séparer les faits du moteur}
+    \vfill
+    \centering
+    \begin{tikzpicture}[node distance=2.2cm]
+        \node[ourbox, text width=4.6cm, minimum height=3.1cm] (kb) {%
+            {\normalsize\bfseries\texttt{vins.pl}}\\[8pt]
+            \small Base de faits uniquement\\[10pt]
+            \footnotesize
+            11 vins · 3 régions\\
+            12 appellations · plats
+        };
+        \node[darkbox, text width=4.6cm, minimum height=3.1cm, right=of kb] (eng) {%
+            {\normalsize\bfseries\texttt{grandgousier.pl}}\\[8pt]
+            \normalfont\small Moteur générique\\[10pt]
+            \footnotesize
+            Aucun nom de vin en dur\\
+            Charge \texttt{vins.pl} au lancement
+        };
+        \draw[arr, <->] (kb) -- node[above=3pt, font=\footnotesize\semiboldfont, text=unamurgreen]{\texttt{consult(vins)}} (eng);
+    \end{tikzpicture}
+
+    \vspace{0.7cm}
+    \centering
+    \small\color{mutedcolor} Ajouter un vin = ajouter un bloc dans \code{vins.pl}, sans toucher au moteur.
+    \vfill
+\end{frame}
+
+\begin{frame}[fragile]{Un vin dans \texttt{vins.pl}}
+    \vfill
+    \begin{columns}[c, onlytextwidth]
+        \begin{column}{0.56\linewidth}
             \begin{lstlisting}[style=prolog]
-% Exemple de bloc Prolog
-produire_reponse(Question, Reponse) :-
-  trouver_mot_clef(Question, MotClef),
-  appliquer_regle(MotClef, Reponse).
+nom(fleur_de_pomys_2012,
+    'La Fleur de Pomys 2012').
+region(fleur_de_pomys_2012, bordeaux).
+prix(fleur_de_pomys_2012, 21.36).
+
+alias(fleur_de_pomys_2012, [la,fleur,de,pomys]).
+alias(fleur_de_pomys_2012, [pomys]).
+
+description(fleur_de_pomys_2012,
+  [ ['Propriete du Nord du Haut-Medoc...'] ]).
             \end{lstlisting}
         \end{column}
+        \begin{column}{0.40\linewidth}
+            \begin{itemize}
+                \item \textbf{Identifiant pivot} commun à tous les faits
+                \vspace{0.25cm}
+                \item \textbf{Alias en listes de mots} : même format que la lecture
+                \vspace{0.25cm}
+                \item \textbf{Textes préformatés} pour \code{ecrire\_reponse/1}
+                \vspace{0.25cm}
+                \item \code{nez/2} et \code{bouche/2} facultatifs ; \code{couleur/2} prêt
+            \end{itemize}
+        \end{column}
     \end{columns}
+    \vfill
+\end{frame}
+
+\begin{frame}[fragile]{Entités et critères polymorphes}
+    \vfill
+    \centering
+    \begin{tikzpicture}[scale=0.9, transform shape, node distance=1.75cm]
+        \node[skbox, text width=3.55cm] (a) {\texttt{[nuits,saint,georges]}\\\texttt{[haut,medoc]}};
+        \node[ourbox, text width=4.05cm, right=of a] (b) {\texttt{vin(nuits\_2013)}\\\texttt{appellation(haut\_medoc)}};
+        \node[darkbox, text width=3.1cm, right=of b] (c) {\texttt{region(R)}\\\texttt{appellation(A)}\\\texttt{entre(Min, Max)}};
+        \draw[arr] (a) -- node[above=2pt, font=\scriptsize\semiboldfont, text=unamurgreen]{\texttt{uniformiser}} (b);
+        \draw[arr] (b) -- node[above=2pt, font=\scriptsize\semiboldfont, text=unamurgreen]{critère} (c);
+    \end{tikzpicture}
+
+    \vspace{0.55cm}
+    \begin{columns}[c, onlytextwidth]
+        \begin{column}{0.61\linewidth}
+            \begin{lstlisting}[style=prolog]
+satisfait(Id, region(R)) :- region(Id, R).
+satisfait(Id, appellation(A)) :- appellation(Id, A).
+satisfait(Id, entre(Mi,Ma)) :- prix(Id,P), Mi=<P, P=<Ma.
+            \end{lstlisting}
+        \end{column}
+        \begin{column}{0.36\linewidth}
+            \small
+            Un seul \code{vins\_selon/2} trié par prix (\code{keysort/2}).\\
+            \vspace{0.15cm}
+            \color{mutedcolor} Nouveau critère = 1 clause.
+        \end{column}
+    \end{columns}
+    \vfill
+\end{frame}
+
+% ==============================================================================
+% 03 — LE PIPELINE D'EXÉCUTION
+% ==============================================================================
+\section{Le pipeline d'exécution}
+
+\begin{frame}[fragile]{Le pipeline \texttt{produire\_reponse/2}}
+    \vfill
+    \centering
+    \begin{tikzpicture}[scale=0.92, transform shape]
+        \node[skbox, text width=2.4cm] (s1) at (0, 1.9) {1. Lecture};
+        \node[ourbox, text width=2.5cm] (s2) at (3.3, 1.9) {2. \texttt{simplifier}};
+        \node[ourbox, text width=2.6cm] (s3) at (6.7, 1.9) {3. \texttt{uniformiser}};
+        \node[ourbox, text width=2.6cm] (s4) at (10.1, 1.9) {4. \texttt{mots\_clefs}};
+
+        \node[ourbox, text width=2.6cm] (s5) at (10.1, 0.2) {5. \texttt{clause/2}};
+        \node[ourbox, text width=2.6cm] (s6) at (6.7, 0.2) {6. \texttt{correspond}};
+        \node[darkbox, text width=2.5cm] (s7) at (3.3, 0.2) {7. \texttt{call}, \texttt{!}};
+        \node[skbox, text width=2.4cm] (s8) at (0, 0.2) {8. Écriture};
+
+        \draw[arr] (s1) -- (s2);
+        \draw[arr] (s2) -- (s3);
+        \draw[arr] (s3) -- (s4);
+        \draw[arr] (s4) -- (s5);
+        \draw[arr] (s5) -- (s6);
+        \draw[arr] (s6) -- (s7);
+        \draw[arr] (s7) -- (s8);
+        \draw[arrback] (s7.south) -- ++(0,-0.35) -| node[pos=0.25, below, font=\scriptsize, text=unamurwarm]{backtracking si échec} (s5.south);
+    \end{tikzpicture}
+
+    \vspace{0.45cm}
+    \begin{lstlisting}[style=prolog]
+produire_reponse(L, Rep) :-
+  simplifier(L, Ls), uniformiser(Ls, Lu), mots_clefs(Lu, Clefs),
+  member(M, Clefs), clause(regle_rep(M, _, Pattern, Rep), Cond),
+  correspond(Pattern, Lu), call(Cond), !.
+    \end{lstlisting}
+    \vfill
+\end{frame}
+
+\begin{frame}{Simplifier et uniformiser}
+    \vfill
+    \begin{columns}[T, onlytextwidth]
+        \begin{column}{0.42\linewidth}
+            {\large\semiboldfont\color{unamurdarkgreen} 14 synonymes}\\[0.35cm]
+            \code{vins} $\rightarrow$ \code{vin}\\
+            \code{autres} $\rightarrow$ \code{autre}\\
+            \code{st} $\rightarrow$ \code{saint}\\[0.25cm]
+            \code{recommandez} $\rightarrow$ \code{conseillez}\\
+            \code{parlez} $\rightarrow$ \code{decrivez}\\
+            \code{combien / coute} $\rightarrow$ \code{prix}
+        \end{column}
+        \begin{column}{0.55\linewidth}
+            {\large\semiboldfont\color{unamurdarkgreen} \texttt{plus\_long\_alias/3}}\\[0.35cm]
+            \begin{tikzpicture}[scale=0.95, transform shape]
+                \node[skbox, text width=6.6cm, minimum height=0.6cm] (a) at (0, 2.3) {\texttt{[bourgogne, pinot, noir, ...]}};
+                \node[fixbox, text width=2.9cm, minimum height=0.75cm] (b) at (-1.85, 1.05) {\texttt{region(bourgogne)}\\\scriptsize 1 mot};
+                \node[ourbox, text width=3.2cm, minimum height=0.75cm] (c) at (1.7, 1.05) {\textbf{\texttt{vin(pinot\_noir)}}\\\scriptsize 3 mots (gagnant)};
+                \draw[arrmuted] (a.south) -- (b.north);
+                \draw[arr] (a.south) -- (c.north);
+
+                \node[softbox, text width=6.6cm, minimum height=0.75cm] (d) at (0, -0.35)
+                    {À longueur égale (\textit{Saint-Joseph}) :\\\textbf{\texttt{vin}} $>$ \texttt{appellation} $>$ \texttt{region} $>$ \texttt{plat}};
+            \end{tikzpicture}
+        \end{column}
+    \end{columns}
+    \vfill
+\end{frame}
+
+\begin{frame}{Priorité des 13 mots-clefs}
+    \vfill
+    \begin{columns}[c, onlytextwidth]
+        \begin{column}{0.62\linewidth}
+            \begin{tikzpicture}[xscale=0.58, yscale=0.62]
+                \foreach \y/\lbl/\val/\col in {
+                    7/{\texttt{autre}}/12/unamurdarkgreen,
+                    6/{\texttt{entre}}/11/unamurdarkgreen,
+                    5/{\texttt{bouche · nez · prix}}/10/unamurgreen,
+                    4/{\texttt{plus · decrivez · plat}}/9/unamurgreen,
+                    3/{\texttt{cuisiner}}/8/unamurgreen!80,
+                    2/{\texttt{appellation}}/6/unamurlightgreen!85!black,
+                    1/{\texttt{region}}/5/unamurlightgreen!75!black,
+                    0/{\texttt{vin} (4) · \texttt{conseillez} (3)}/4/unamurgrey}{
+                    \fill[\col, rounded corners=2.5pt] (0, \y*0.95) rectangle (\val*0.8, \y*0.95 + 0.65);
+                    \node[anchor=west, font=\footnotesize, text=foregroundcolor] at (\val*0.8 + 0.3, \y*0.95 + 0.32) {\lbl};
+                    \node[anchor=east, font=\semiboldfont\scriptsize, text=white] at (\val*0.8 - 0.18, \y*0.95 + 0.32) {\val};
+                }
+            \end{tikzpicture}
+        \end{column}
+        \begin{column}{0.35\linewidth}
+            \begin{exampleblock}{\texttt{functor/3}}
+                Un terme reconnu devient mot-clef :\\[0.15cm]
+                \code{appellation(graves)}\\
+                $\longrightarrow$ \code{appellation}\\[0.2cm]
+                Indispensable pour \textit{« Vous auriez un Graves ? »}.
+            \end{exampleblock}
+        \end{column}
+    \end{columns}
+    \vfill
+\end{frame}
+
+\begin{frame}[fragile]{Appariement souple : \texttt{correspond/2}}
+    \vfill
+    \begin{lstlisting}[style=prolog]
+correspond([], _).
+correspond([E|Es], [E|Ms]) :- correspond(Es, Ms).
+correspond([E|Es], [_|Ms]) :- correspond([E|Es], Ms).
+    \end{lstlisting}
+
+    \vspace{0.55cm}
+    \centering
+    \begin{tikzpicture}
+        \node[skbox, minimum height=0.68cm] (q1) at (0, 1.8) {\texttt{que}};
+        \node[skbox, minimum height=0.68cm] (q2) at (1.5, 1.8) {\texttt{donne}};
+        \node[skbox, minimum height=0.68cm] (q3) at (2.8, 1.8) {\texttt{le}};
+        \node[ourbox, minimum height=0.68cm] (q4) at (5.2, 1.8) {\texttt{vin(nuits\_2013)}};
+        \node[skbox, minimum height=0.68cm] (q5) at (7.4, 1.8) {\texttt{en}};
+        \node[ourbox, minimum height=0.68cm] (q6) at (9.0, 1.8) {\texttt{bouche}};
+
+        \node[darkbox, minimum height=0.68cm] (p1) at (5.2, 0) {\texttt{vin(V)}};
+        \node[darkbox, minimum height=0.68cm] (p2) at (9.0, 0) {\texttt{bouche}};
+
+        \draw[arr, <->] (q4.south) -- node[right, font=\footnotesize\semiboldfont, text=unamurgreen]{\texttt{V = nuits\_2013}} (p1.north);
+        \draw[arr, <->] (q6.south) -- (p2.north);
+    \end{tikzpicture}
+    \vfill
+\end{frame}
+
+\begin{frame}{\texttt{clause/2}, \texttt{call/1} et backtracking}
+    \vfill
+    \begin{columns}[c, onlytextwidth]
+        \begin{column}{0.57\linewidth}
+            \centering
+            \begin{tikzpicture}[scale=0.84, transform shape, node distance=0.4cm]
+                \node[ourbox, text width=4.6cm] (m) {\texttt{member(M, Clefs)}};
+                \node[ourbox, text width=4.6cm, below=of m] (cl) {\texttt{clause(regle\_rep(...), Cond)}};
+                \node[ourbox, text width=4.6cm, below=of cl] (co) {\texttt{correspond(Pattern, Lu)}};
+                \node[darkbox, text width=4.6cm, below=of co] (ca) {\texttt{call(Cond), !}};
+
+                \draw[arr] (m) -- (cl);
+                \draw[arr] (cl) -- (co);
+                \draw[arr] (co) -- (ca);
+
+                \draw[arrback] (ca.east) -- ++(0.4,0) |- node[pos=0.25, right, font=\scriptsize, text=unamurwarm]{échec} (co.east);
+                \draw[arrback] (co.west) -- ++(-0.4,0) |- node[pos=0.25, left, font=\scriptsize, text=unamurwarm]{règle suiv.} (cl.west);
+                \draw[arrback] (cl.west) -- ++(-1.05,0) |- node[pos=0.25, left, font=\scriptsize, text=unamurwarm]{clef suiv.} (m.west);
+            \end{tikzpicture}
+        \end{column}
+        \begin{column}{0.39\linewidth}
+            \begin{alertblock}{Pourquoi \texttt{clause/2} ?}
+                Un appel direct exécuterait la condition avec \code{Vin} encore libre (premier vin de la base).
+            \end{alertblock}
+            \vspace{0.3cm}
+            \small \code{correspond/2} lie d'abord la variable partagée, puis \code{call/1} exécute.
+        \end{column}
+    \end{columns}
+    \vfill
+\end{frame}
+
+% ==============================================================================
+% 04 — RÈGLES ET MÉMOIRE
+% ==============================================================================
+\section{Règles et mémoire}
+
+\begin{frame}[fragile]{28 règles, du plus précis au plus général}
+    \vfill
+    \begin{columns}[T, onlytextwidth]
+        \begin{column}{0.48\linewidth}
+            {\semiboldfont\color{unamurdarkgreen} Deux ordres + rattrapage}\\[0.25cm]
+            \begin{lstlisting}[style=prolog]
+regle_rep(bouche, 1, [vin(V), bouche], R) :-
+  rep_bouche(V, R).
+regle_rep(bouche, 2, [bouche, vin(V)], R) :-
+  rep_bouche(V, R).
+regle_rep(bouche, 3, [bouche],
+  [[de, quel, vin, ...]]).
+            \end{lstlisting}
+        \end{column}
+        \begin{column}{0.48\linewidth}
+            {\semiboldfont\color{unamurdarkgreen} L'ordre fait le sens (\texttt{appellation})}\\[0.3cm]
+            \begin{enumerate}
+                \item \code{[appellation, appellation(A)]}\\{\footnotesize\color{mutedcolor} $\rightarrow$ description (Haut-Médoc)}
+                \vspace{0.12cm}
+                \item \code{[appellation, vin(V)]}\\{\footnotesize\color{mutedcolor} $\rightarrow$ description via le vin (Hermitage)}
+                \vspace{0.12cm}
+                \item \code{[appellation(A)]}\\{\footnotesize\color{mutedcolor} $\rightarrow$ proposer ses vins (Graves)}
+                \vspace{0.12cm}
+                \item \code{[appellation]} {\footnotesize\color{mutedcolor} $\rightarrow$ précision}
+            \end{enumerate}
+        \end{column}
+    \end{columns}
+    \vfill
+\end{frame}
+
+\begin{frame}{Mémoire dynamique : \texttt{memoire\_vins/2}}
+    \vfill
+    \begin{columns}[c, onlytextwidth]
+        \begin{column}{0.60\linewidth}
+            \centering
+            \begin{tikzpicture}[scale=0.92, transform shape]
+                \node[ourbox, text width=6.4cm] (p) at (0, 3.6) {\textbf{\texttt{proposer(Critere, Rep)}} · tri par prix};
+                \node[softbox, text width=1.85cm] (c0) at (-2.3, 2.05) {0 vin\\\scriptsize désolé};
+                \node[softbox, text width=1.85cm] (c1) at (0, 2.05) {1 vin\\\scriptsize 1 phrase};
+                \node[softbox, text width=1.85cm] (cn) at (2.3, 2.05) {$\ge$ 2 vins\\\scriptsize coupe à \textbf{3}};
+                \node[darkbox, text width=6.4cm] (m) at (0, 0.35) {\texttt{memoire\_vins(Critere, Reste)}};
+                \node[ourbox, text width=6.4cm] (a) at (0, -1.2) {\texttt{autres\_selon(Critere, Rep)}};
+
+                \draw[arr] (p.south) -- (c0.north);
+                \draw[arr] (p.south) -- (c1.north);
+                \draw[arr] (p.south) -- (cn.north);
+                \draw[arr] (c1.south) -- (m.north);
+                \draw[arr] (cn.south) -- (m.north -| cn.south);
+                \draw[arr, <->] (m.south) -- (a.north);
+            \end{tikzpicture}
+        \end{column}
+        \begin{column}{0.36\linewidth}
+            \begin{itemize}
+                \item Un seul fait dynamique (\code{retractall} + \code{assertz})
+                \vspace{0.25cm}
+                \item \textbf{Même critère} $\rightarrow$ suite de la liste
+                \vspace{0.25cm}
+                \item \textbf{Autre critère} $\rightarrow$ nouvelle proposition
+            \end{itemize}
+        \end{column}
+    \end{columns}
+    \vfill
+\end{frame}
+
+% ==============================================================================
+% 05 — EXEMPLES DE DIALOGUES TRACÉS
+% ==============================================================================
+\section{Exemples de dialogues tracés}
+
+\begin{frame}{Trace 1 : la bouche d'un vin (Q5)}
+    \vfill
+    {\large « Que donne le \textbf{Nuits-Saint-Georges} en \textbf{bouche} ? »}
+
+    \vspace{0.45cm}
+    \centering
+    \begin{tikzpicture}[node distance=0.28cm]
+        \node[fixbox, text width=12.8cm, align=left, minimum height=0.62cm] (t1)
+            {\textbf{\color{unamurwarm}Lecture} \quad \codesm{[que, donne, le, nuits, saint, georges, en, bouche]} \hfill \scriptsize\color{mutedcolor} Corr. 5};
+        \node[ourbox, text width=12.8cm, align=left, minimum height=0.62cm, below=of t1] (t2)
+            {\textbf{\color{unamurdarkgreen}Uniformiser} \quad \codesm{[que, donne, le, \textbf{vin(nuits\_saint\_georges\_2013)}, en, bouche]}};
+        \node[ourbox, text width=12.8cm, align=left, minimum height=0.62cm, below=of t2] (t3)
+            {\textbf{\color{unamurdarkgreen}Mots-clefs} \quad \codesm{[\textbf{bouche}(10), vin(4)]} $\longrightarrow$ \codesm{regle\_rep(bouche, 1, [vin(V), bouche], Rep)}};
+        \node[darkbox, text width=12.8cm, align=left, minimum height=0.62cm, below=of t3] (t4)
+            {GGS : \normalfont « En bouche, la texture est d'une belle epaisseur… » \hfill \scriptsize Corr. 8};
+        \draw[arr] (t1) -- (t2);
+        \draw[arr] (t2) -- (t3);
+        \draw[arr] (t3) -- (t4);
+    \end{tikzpicture}
+    \vfill
+\end{frame}
+
+\begin{frame}{Trace 2 : d'autres Bourgogne (Q1 $\rightarrow$ Q2)}
+    \vfill
+    \begin{columns}[T, onlytextwidth]
+        \begin{column}{0.48\linewidth}
+            \textbf{Q1 :} « Quels vins de \textbf{Bourgogne}… ? »\\[0.2cm]
+            \codesm{[\textbf{region}(5), vin(4), conseillez(3)]}\\
+            $\rightarrow$ 5 trouvés, \textbf{3 affichés} (7,99 à 15,16 €)
+        \end{column}
+        \begin{column}{0.48\linewidth}
+            \textbf{Q2 :} « D'\textbf{autres} vins de \textbf{Bourgogne} ? »\\[0.2cm]
+            \codesm{[\textbf{autre}(12), region(5), vin(4)]}\\
+            $\rightarrow$ critère unifié $\rightarrow$ \textbf{2 restants} (42,35 et 63,85 €)
+        \end{column}
+    \end{columns}
+
+    \vspace{0.75cm}
+    \centering
+    \begin{tikzpicture}[scale=0.88, transform shape, node distance=1.1cm]
+        \node[skbox, text width=1.9cm] (m0) {Début\\\scriptsize vide};
+        \node[ourbox, text width=3.15cm, right=of m0] (m1) {\textbf{Après Q1}\\\scriptsize \texttt{region(bourgogne)}\\reste : 2 vins};
+        \node[darkbox, text width=3.0cm, right=of m1] (m2) {\textbf{Après Q2}\\\scriptsize \texttt{region(bourgogne)}\\reste : \texttt{[]}};
+        \node[softbox, text width=2.3cm, right=of m2] (m3) {\textbf{Après Q3}\\\scriptsize \texttt{entre(20,35)}\\reste : \texttt{[]}};
+        \draw[arr] (m0) -- (m1);
+        \draw[arr] (m1) -- node[above=2pt, font=\scriptsize\semiboldfont, text=unamurgreen]{unifié} (m2);
+        \draw[arr] (m2) -- node[above=2pt, font=\scriptsize, text=unamurgrey]{nouveau} (m3);
+    \end{tikzpicture}
+    \vfill
+\end{frame}
+
+\begin{frame}{Trace 3 : Canard, Graves et Haut-Médoc (Q7–Q9)}
+    \vfill
+    \renewcommand{\arraystretch}{1.8}
+    \begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{4.4cm}@{}}
+        \toprule
+        \textbf{Question} & \textbf{Chemin retenu} & \textbf{Résultat} \\
+        \midrule
+        « Cuisiner du \textbf{canard}. Quel vin… ? » &
+            \codesm{\textbf{plat}(9)} bat \codesm{vin}(4) \& \codesm{conseillez}(3) &
+            Accord mets-vin pour le canard \\
+        « Vous auriez un \textbf{Graves}~?~» &
+            \codesm{functor/3} $\rightarrow$ \codesm{appellation} · \textbf{règle 3} &
+            1 vin trouvé $\rightarrow$ 1 phrase (Ch. Menota) \\
+        « Que recouvre l'\textbf{appellation Haut-Médoc} ? » &
+            \codesm{[appellation, appellation(A)]} · \textbf{règle 1} &
+            Description (même sans vin en stock) \\
+        \bottomrule
+    \end{tabular}
+    \vfill
+\end{frame}
+
+\begin{frame}{Hors énoncé et cas limites}
+    \vfill
+    \renewcommand{\arraystretch}{1.55}
+    \begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{4.1cm}@{}}
+        \toprule
+        \textbf{Question} & \textbf{Chemin} & \textbf{Effet} \\
+        \midrule
+        « Entre \textbf{35 et 20} EUR ? » & \codesm{entre 1} $\rightarrow$ \codesm{bornes/4} & Réordonne 20..35 \\
+        « En auriez-vous d'\textbf{autres} ? » & \codesm{autre 4} $\rightarrow$ \codesm{autres/1} & Suite sans répéter le critère \\
+        « Cuisiner du \textbf{poulet}… » & \codesm{cuisiner 1} (8) & Pas de conseil pour ce plat \\
+        « Le \textbf{St Joseph} au nez ? » & \codesm{st}$\rightarrow$\codesm{saint}, \codesm{rep\_nez} & Nez non décrit signalé \\
+        « Je cherche un \textbf{vin fin} » & Corr. 9 + \codesm{vin 2} & Ne quitte plus le dialogue \\
+        \bottomrule
+    \end{tabular}
+    \vfill
+\end{frame}
+
+% ==============================================================================
+% 06 — LIMITES ET BILAN
+% ==============================================================================
+\section{Limites et bilan}
+
+\begin{frame}{Limites et pistes}
+    \vfill
+    \begin{columns}[T, onlytextwidth]
+        \begin{column}{0.47\linewidth}
+            {\large\semiboldfont\color{unamurwarm} Limites actuelles}\\[0.35cm]
+            \begin{itemize}
+                \item Un seul critère à la fois\\{\footnotesize\color{mutedcolor} (« Bordeaux entre 10 et 20 € »)}
+                \vspace{0.2cm}
+                \item Prix uniquement en \code{entre X et Y}
+                \vspace{0.2cm}
+                \item Pas de mémoire du dernier vin cité
+                \vspace{0.2cm}
+                \item Élision (\textit{le Hermitage}) \& fautes de frappe
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.47\linewidth}
+            {\large\semiboldfont\color{unamurdarkgreen} Évolutions naturelles}\\[0.35cm]
+            \begin{itemize}
+                \item Liste de critères dans \code{satisfait/2}
+                \vspace{0.2cm}
+                \item Exploiter \code{couleur/2} déjà présent
+                \vspace{0.2cm}
+                \item Second fait dynamique \code{dernier\_vin/1}
+                \vspace{0.2cm}
+                \item Compléter \code{vins.pl} sans toucher au code
+            \end{itemize}
+        \end{column}
+    \end{columns}
+    \vfill
+\end{frame}
+
+\begin{frame}{Bilan}
+    \vfill
+    \centering
+    \kpi{9}{corrections du squelette}\hfill
+    \kpi{13 / 28}{mots-clefs \& règles}\hfill
+    \kpi{2}{fichiers : faits vs moteur}
+
+    \vspace{1.05cm}
+    \begin{block}{Ce que Prolog a apporté}
+        Backtracking comme moteur de recherche de règles · méta-programmation (\code{clause/2} + \code{call/1}) · base déclarative extensible.
+    \end{block}
+    \vfill
 \end{frame}
 
 % ==============================================================================
